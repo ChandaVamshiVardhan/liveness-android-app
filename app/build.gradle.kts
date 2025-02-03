@@ -75,17 +75,17 @@ dependencies {
     implementation("androidx.navigation:navigation-ui-ktx:${nav_version}")
 
     // CameraX core library
-    val camerax_version = "1.4.1"
-    implementation("androidx.camera:camera-core:${camerax_version}")
+    val cameraxVersion = "1.4.1"
+    implementation("androidx.camera:camera-core:${cameraxVersion}")
 
     // CameraX Camera2 extensions
-    implementation("androidx.camera:camera-camera2:${camerax_version}")
+    implementation("androidx.camera:camera-camera2:${cameraxVersion}")
 
     // CameraX Lifecycle library
-    implementation("androidx.camera:camera-lifecycle:${camerax_version}")
+    implementation("androidx.camera:camera-lifecycle:${cameraxVersion}")
 
     // CameraX View class
-    implementation("androidx.camera:camera-view:${camerax_version}")
+    implementation("androidx.camera:camera-view:${cameraxVersion}")
 
     // WindowManager
     implementation("androidx.window:window:1.3.0")
