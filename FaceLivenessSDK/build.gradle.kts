@@ -41,4 +41,22 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+
+
+    // CameraX core library
+    val cameraxVersion = "1.4.1"
+    implementation("androidx.camera:camera-core:${cameraxVersion}")
+
+    // CameraX Camera2 extensions
+    implementation("androidx.camera:camera-camera2:${cameraxVersion}")
+
+    // CameraX Lifecycle library
+    implementation("androidx.camera:camera-lifecycle:${cameraxVersion}")
+
+    // CameraX View class
+    implementation("androidx.camera:camera-view:${cameraxVersion}")
+
+
+    // MediaPipe Library
+    implementation("com.google.mediapipe:tasks-vision:0.10.14")
 }

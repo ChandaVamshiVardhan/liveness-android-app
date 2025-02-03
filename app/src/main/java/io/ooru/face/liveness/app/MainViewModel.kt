@@ -16,6 +16,7 @@ package io.ooru.face.liveness.app
  */
 
 import androidx.lifecycle.ViewModel
+import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 
 /**
  *  This ViewModel is used to store face landmarker helper settings

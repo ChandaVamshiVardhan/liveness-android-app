@@ -33,11 +33,10 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.viewpager2.widget.ViewPager2
-import io.ooru.face.liveness.app.FaceLandmarkerHelper
+import com.google.mediapipe.tasks.vision.core.RunningMode
+import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveness.app.MainViewModel
 import io.ooru.face.liveness.app.databinding.FragmentGalleryBinding
-import io.ooru.face.liveness.app.fragment.FaceBlendshapesResultAdapter
-import com.google.mediapipe.tasks.vision.core.RunningMode
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
