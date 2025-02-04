@@ -22,7 +22,6 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
 import android.widget.Toast
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
@@ -35,14 +34,11 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.Navigation
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.viewpager2.widget.ViewPager2.SCROLL_STATE_DRAGGING
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveness.app.MainViewModel
 import io.ooru.face.liveness.app.R
 import io.ooru.face.liveness.app.databinding.FragmentCameraBinding
-import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -132,10 +128,10 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        with(fragmentCameraBinding.recyclerviewResults) {
+        /*with(fragmentCameraBinding.recyclerviewResults) {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = faceBlendshapesResultAdapter
-        }
+        }*/
 
         // Initialize our background executor
         backgroundExecutor = Executors.newSingleThreadExecutor()
@@ -161,10 +157,10 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
         }
 
         // Attach listeners to UI control widgets
-        initBottomSheetControls()
+        //initBottomSheetControls()
     }
 
-    private fun initBottomSheetControls() {
+   /* private fun initBottomSheetControls() {
         // init bottom sheet settings
         fragmentCameraBinding.bottomSheetLayout.maxFacesValue.text =
             viewModel.currentMaxFaces.toString()
@@ -266,7 +262,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
                 }
 
                 override fun onNothingSelected(p0: AdapterView<*>?) {
-                    /* no op */
+                    *//* no op *//*
                 }
             }
     }
@@ -302,7 +298,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
             faceLandmarkerHelper.setupFaceLandmarker()
         }
         fragmentCameraBinding.overlay.clear()
-    }
+    }*/
 
     // Initialize CameraX, and prepare to bind the camera use cases
     private fun setUpCamera() {
@@ -387,14 +383,14 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
     ) {
         activity?.runOnUiThread {
             if (_fragmentCameraBinding != null) {
-                if (fragmentCameraBinding.recyclerviewResults.scrollState != SCROLL_STATE_DRAGGING) {
+                /*if (fragmentCameraBinding.recyclerviewResults.scrollState != SCROLL_STATE_DRAGGING) {
                     faceBlendshapesResultAdapter.updateResults(resultBundle.result)
                     faceBlendshapesResultAdapter.notifyDataSetChanged()
-                }
+                }*/
 
 
-                fragmentCameraBinding.bottomSheetLayout.inferenceTimeVal.text =
-                    String.format("%d ms", resultBundle.inferenceTime)
+                /*fragmentCameraBinding.bottomSheetLayout.inferenceTimeVal.text =
+                    String.format("%d ms", resultBundle.inferenceTime)*/
 
                 // Pass necessary information to OverlayView for drawing on the canvas
                 fragmentCameraBinding.overlay.setResults(
@@ -424,11 +420,11 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
             faceBlendshapesResultAdapter.updateResults(null)
             faceBlendshapesResultAdapter.notifyDataSetChanged()
 
-            if (errorCode == FaceLandmarkerHelper.GPU_ERROR) {
+            /*if (errorCode == FaceLandmarkerHelper.GPU_ERROR) {
                 fragmentCameraBinding.bottomSheetLayout.spinnerDelegate.setSelection(
                     FaceLandmarkerHelper.DELEGATE_CPU, false
                 )
-            }
+            }*/
         }
     }
 }
