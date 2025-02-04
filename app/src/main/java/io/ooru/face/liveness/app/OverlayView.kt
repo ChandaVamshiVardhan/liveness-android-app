@@ -100,11 +100,12 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
                 // Check if the face is within the bounding box
                 val (result, message) = isFaceWithinBoundingBox(faceLandmarks)
-                Log.i(TAG, "Face within bounding box: $result, message: $message")
                 if (!result && message != null) {
                     val messageX = width / 2f
-                    val messageY = height - 50f * scaleFactor
+                    val boundingBoxTop = (height - BOUNDING_BOX_HEIGHT) / 2f
+                    val messageY = boundingBoxTop - 50f * scaleFactor
                     canvas.drawText(message, messageX, messageY, textPaint)
+                    Log.v(TAG, "Face within bounding box: $result, message: $message")
                 }
             }
 
@@ -113,7 +114,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
     private fun drawBoundingBox(canvas: Canvas) {
         val left = (width - BOUNDING_BOX_WIDTH) / 2f
-        val top = (height - BOUNDING_BOX_HEIGHT) / 2f
+        val top = (height - BOUNDING_BOX_HEIGHT) / 3f
         val right = left + BOUNDING_BOX_WIDTH
         val bottom = top + BOUNDING_BOX_HEIGHT
         val rect = RectF(left, top, right, bottom)
@@ -122,7 +123,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
     private fun isFaceWithinBoundingBox(faceLandmarks: List<NormalizedLandmark>): Pair<Boolean, String?> {
         val left = (width - BOUNDING_BOX_WIDTH) / 2f
-        val top = (height - BOUNDING_BOX_HEIGHT) / 2f
+        val top = (height - BOUNDING_BOX_HEIGHT) / 3f
         val right = left + BOUNDING_BOX_WIDTH
         val bottom = top + BOUNDING_BOX_HEIGHT
 
@@ -221,9 +222,9 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     companion object {
         private const val LANDMARK_STROKE_WIDTH = 8F
         private const val BOUNDING_BOX_STROKE_WIDTH = 5F
-        private const val BOUNDING_BOX_WIDTH = 600F
-        private const val BOUNDING_BOX_HEIGHT = 800F
-        private const val TEXT_SIZE = 40F
+        private const val BOUNDING_BOX_WIDTH =750F
+        private const val BOUNDING_BOX_HEIGHT = 1000F
+        private const val TEXT_SIZE = 50F
         private const val TAG = "Face Landmarker Overlay"
     }
 }
