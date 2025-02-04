@@ -101,9 +101,10 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                 // Check if the face is within the bounding box
                 val (result, message) = isFaceWithinBoundingBox(faceLandmarks)
                 if (!result && message != null) {
-                    val messageX = width / 2f
-                    val boundingBoxTop = (height - BOUNDING_BOX_HEIGHT) / 2f
-                    val messageY = boundingBoxTop - 50f * scaleFactor
+                    val top = getBoundingBoxTop()
+                    val left = getBoundingBoxLeft()
+                    val messageX = left + BOUNDING_BOX_WIDTH / 2
+                    val messageY = top + BOUNDING_BOX_HEIGHT / 2 - TEXT_SIZE
                     canvas.drawText(message, messageX, messageY, textPaint)
                     Log.v(TAG, "Face within bounding box: $result, message: $message")
                 }
@@ -113,19 +114,27 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     }
 
     private fun drawBoundingBox(canvas: Canvas) {
-        val left = (width - BOUNDING_BOX_WIDTH) / 2f
-        val top = (height - BOUNDING_BOX_HEIGHT) / 3f
-        val right = left + BOUNDING_BOX_WIDTH
-        val bottom = top + BOUNDING_BOX_HEIGHT
+        val (left, right) = getBoundingBoxLeftAndRight()
+        val (top, bottom) = getBoundingBoxTopAndBottom()
         val rect = RectF(left, top, right, bottom)
         canvas.drawOval(rect, boundingBoxPaint)
     }
 
+    private fun getBoundingBoxLeftAndRight(): Pair<Float, Float> {
+        val left = getBoundingBoxLeft()
+        val right = getBoundingBoxRight(left)
+        return Pair(left, right)
+    }
+
+    private fun getBoundingBoxTopAndBottom(): Pair<Float, Float> {
+        val top = getBoundingBoxTop()
+        val bottom = getBoundingBoxBottom(top)
+        return Pair(top, bottom)
+    }
+
     private fun isFaceWithinBoundingBox(faceLandmarks: List<NormalizedLandmark>): Pair<Boolean, String?> {
-        val left = (width - BOUNDING_BOX_WIDTH) / 2f
-        val top = (height - BOUNDING_BOX_HEIGHT) / 3f
-        val right = left + BOUNDING_BOX_WIDTH
-        val bottom = top + BOUNDING_BOX_HEIGHT
+        val (left, right) = getBoundingBoxLeftAndRight()
+        val (top, bottom) = getBoundingBoxTopAndBottom()
 
         val faceWidth = (faceLandmarks.maxOf { it.x() } - faceLandmarks.minOf { it.x() }) * imageWidth * scaleFactor
         val faceHeight = (faceLandmarks.maxOf { it.y() } - faceLandmarks.minOf { it.y() }) * imageHeight * scaleFactor
@@ -150,6 +159,14 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
         return Pair(message == null, message)
     }
+
+    private fun getBoundingBoxBottom(top: Float) = top + BOUNDING_BOX_HEIGHT
+
+    private fun getBoundingBoxRight(left: Float) = left + BOUNDING_BOX_WIDTH
+
+    private fun getBoundingBoxTop() = (height - BOUNDING_BOX_HEIGHT) / 3f
+
+    private fun getBoundingBoxLeft() = (width - BOUNDING_BOX_WIDTH) / 2f
 
     /**
      * Draws all landmarks for a single face on the canvas.
@@ -221,10 +238,10 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
     companion object {
         private const val LANDMARK_STROKE_WIDTH = 8F
-        private const val BOUNDING_BOX_STROKE_WIDTH = 5F
+        private const val BOUNDING_BOX_STROKE_WIDTH = 10F
         private const val BOUNDING_BOX_WIDTH =750F
         private const val BOUNDING_BOX_HEIGHT = 1000F
-        private const val TEXT_SIZE = 50F
+        private const val TEXT_SIZE = 80F
         private const val TAG = "Face Landmarker Overlay"
     }
 }
