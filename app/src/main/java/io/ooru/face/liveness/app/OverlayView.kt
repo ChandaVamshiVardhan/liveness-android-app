@@ -1,28 +1,14 @@
 package io.ooru.face.liveness.app
 
-/*
- * Copyright 2023 The TensorFlow Authors. All Rights Reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *             http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.util.AttributeSet
+import android.util.Log
 import android.view.View
 import androidx.core.content.ContextCompat
-import io.ooru.face.liveness.app.R
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
@@ -37,6 +23,8 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     private var results: FaceLandmarkerResult? = null
     private var linePaint = Paint()
     private var pointPaint = Paint()
+    private var boundingBoxPaint = Paint()
+    private var textPaint = Paint()
 
     private var scaleFactor: Float = 1f
     private var imageWidth: Int = 1
@@ -50,6 +38,8 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         results = null
         linePaint.reset()
         pointPaint.reset()
+        boundingBoxPaint.reset()
+        textPaint.reset()
         invalidate()
         initPaints()
     }
@@ -63,10 +53,21 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         pointPaint.color = Color.YELLOW
         pointPaint.strokeWidth = LANDMARK_STROKE_WIDTH
         pointPaint.style = Paint.Style.FILL
+
+        boundingBoxPaint.color = Color.WHITE
+        boundingBoxPaint.style = Paint.Style.STROKE
+        boundingBoxPaint.strokeWidth = BOUNDING_BOX_STROKE_WIDTH
+
+        textPaint.color = Color.RED
+        textPaint.textSize = TEXT_SIZE
+        textPaint.textAlign = Paint.Align.CENTER
     }
 
     override fun draw(canvas: Canvas) {
         super.draw(canvas)
+
+        // Draw the oval-shaped bounding box
+        drawBoundingBox(canvas)
 
         // Clear previous drawings if results exist but have no face landmarks
         if (results?.faceLandmarks().isNullOrEmpty()) {
@@ -84,17 +85,69 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
             val offsetX = (width - scaledImageWidth) / 2f
             val offsetY = (height - scaledImageHeight) / 2f
 
-            if(showLandmarks) {
-                // Iterate through each detected face
-                faceLandmarkerResult.faceLandmarks().forEach { faceLandmarks ->
+
+            // Iterate through each detected face
+            faceLandmarkerResult.faceLandmarks().forEach { faceLandmarks ->
+                if(showLandmarks) {
+
                     // Draw all landmarks for the current face
                     drawFaceLandmarks(canvas, faceLandmarks, offsetX, offsetY)
 
                     // Draw all connectors for the current face
                     drawFaceConnectors(canvas, faceLandmarks, offsetX, offsetY)
+
+                }
+
+                // Check if the face is within the bounding box
+                val (result, message) = isFaceWithinBoundingBox(faceLandmarks)
+                Log.i(TAG, "Face within bounding box: $result, message: $message")
+                if (!result && message != null) {
+                    val messageX = width / 2f
+                    val messageY = height - 50f * scaleFactor
+                    canvas.drawText(message, messageX, messageY, textPaint)
                 }
             }
+
         }
+    }
+
+    private fun drawBoundingBox(canvas: Canvas) {
+        val left = (width - BOUNDING_BOX_WIDTH) / 2f
+        val top = (height - BOUNDING_BOX_HEIGHT) / 2f
+        val right = left + BOUNDING_BOX_WIDTH
+        val bottom = top + BOUNDING_BOX_HEIGHT
+        val rect = RectF(left, top, right, bottom)
+        canvas.drawOval(rect, boundingBoxPaint)
+    }
+
+    private fun isFaceWithinBoundingBox(faceLandmarks: List<NormalizedLandmark>): Pair<Boolean, String?> {
+        val left = (width - BOUNDING_BOX_WIDTH) / 2f
+        val top = (height - BOUNDING_BOX_HEIGHT) / 2f
+        val right = left + BOUNDING_BOX_WIDTH
+        val bottom = top + BOUNDING_BOX_HEIGHT
+
+        val faceWidth = (faceLandmarks.maxOf { it.x() } - faceLandmarks.minOf { it.x() }) * imageWidth * scaleFactor
+        val faceHeight = (faceLandmarks.maxOf { it.y() } - faceLandmarks.minOf { it.y() }) * imageHeight * scaleFactor
+
+        val message = when {
+            faceWidth > BOUNDING_BOX_WIDTH * 0.8 || faceHeight > BOUNDING_BOX_HEIGHT * 0.8 -> "Move your face back"
+            faceWidth < BOUNDING_BOX_WIDTH * 0.5 || faceHeight < BOUNDING_BOX_HEIGHT * 0.5 -> "Move your face closer"
+            else -> {
+                faceLandmarks.forEach { landmark ->
+                    val x = landmark.x() * imageWidth * scaleFactor + (width - imageWidth * scaleFactor) / 2f
+                    val y = landmark.y() * imageHeight * scaleFactor + (height - imageHeight * scaleFactor) / 2f
+                    when {
+                        x < left -> return Pair(false, "Move your face to the right")
+                        x > right -> return Pair(false, "Move your face to the left")
+                        y < top -> return Pair(false, "Move your face down")
+                        y > bottom -> return Pair(false, "Move your face up")
+                    }
+                }
+                null
+            }
+        }
+
+        return Pair(message == null, message)
     }
 
     /**
@@ -167,6 +220,10 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
     companion object {
         private const val LANDMARK_STROKE_WIDTH = 8F
+        private const val BOUNDING_BOX_STROKE_WIDTH = 5F
+        private const val BOUNDING_BOX_WIDTH = 600F
+        private const val BOUNDING_BOX_HEIGHT = 800F
+        private const val TEXT_SIZE = 40F
         private const val TAG = "Face Landmarker Overlay"
     }
 }
