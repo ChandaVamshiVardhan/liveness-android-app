@@ -9,8 +9,11 @@ import android.util.AttributeSet
 import android.util.Log
 import android.view.View
 import androidx.core.content.ContextCompat
+import com.google.mediapipe.tasks.components.containers.Detection
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
+import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.core.RunningMode
+import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import kotlin.math.max
@@ -20,7 +23,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     View(context, attrs) {
 
     private var showLandmarks: Boolean = false
-    private var results: FaceLandmarkerResult? = null
+    private var results: List<TaskResult>? = null
     private var linePaint = Paint()
     private var pointPaint = Paint()
     private var boundingBoxPaint = Paint()
@@ -29,6 +32,9 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     private var scaleFactor: Float = 1f
     private var imageWidth: Int = 1
     private var imageHeight: Int = 1
+
+    private var faceNotDetectedCallback: Runnable? = null
+    private var multipleFaceDetectedCallback: Runnable ? = null
 
     init {
         initPaints()
@@ -70,46 +76,75 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         drawBoundingBox(canvas)
 
         // Clear previous drawings if results exist but have no face landmarks
-        if (results?.faceLandmarks().isNullOrEmpty()) {
+        if (results?.isEmpty() == true
+            || (results?.get(0) is FaceLandmarkerResult && (results?.get(0) as FaceLandmarkerResult).faceLandmarks().isNullOrEmpty())
+            || (results?.get(0) is FaceDetectorResult && (results?.get(0) as FaceDetectorResult).detections().isNullOrEmpty())) {
             clear()
             return
         }
+        if(results?.get(0) is FaceDetectorResult) {
+            val result = results?.get(0) as FaceDetectorResult
+            if(result.detections().size > 1) {
+                canvas.drawText("More than one face detected", width / 2f, height / 2f, textPaint)
+                return
+            }
+        }
 
-        results?.let { faceLandmarkerResult ->
+        // Calculate scaled image dimensions
+        val scaledImageWidth = imageWidth * scaleFactor
+        val scaledImageHeight = imageHeight * scaleFactor
 
-            // Calculate scaled image dimensions
-            val scaledImageWidth = imageWidth * scaleFactor
-            val scaledImageHeight = imageHeight * scaleFactor
-
-            // Calculate offsets to center the image on the canvas
-            val offsetX = (width - scaledImageWidth) / 2f
-            val offsetY = (height - scaledImageHeight) / 2f
+        // Calculate offsets to center the image on the canvas
+        val offsetX = (width - scaledImageWidth) / 2f
+        val offsetY = (height - scaledImageHeight) / 2f
 
 
-            // Iterate through each detected face
-            faceLandmarkerResult.faceLandmarks().forEach { faceLandmarks ->
-                if(showLandmarks) {
+        if (results?.get(0) is FaceLandmarkerResult) {
+            val result = results?.get(0) as FaceLandmarkerResult
+            result.let { faceLandmarkerResult ->
 
-                    // Draw all landmarks for the current face
-                    drawFaceLandmarks(canvas, faceLandmarks, offsetX, offsetY)
+                // Iterate through each detected face
+                faceLandmarkerResult.faceLandmarks().forEach { faceLandmarks ->
+                    if (showLandmarks) {
+                        // Draw all landmarks for the current face
+                        drawFaceLandmarks(canvas, faceLandmarks, offsetX, offsetY)
+                        // Draw all connectors for the current face
+                        drawFaceConnectors(canvas, faceLandmarks, offsetX, offsetY)
+                    }
 
-                    // Draw all connectors for the current face
-                    drawFaceConnectors(canvas, faceLandmarks, offsetX, offsetY)
-
-                }
-
-                // Check if the face is within the bounding box
-                val (result, message) = isFaceWithinBoundingBox(faceLandmarks)
-                if (!result && message != null) {
-                    val top = getBoundingBoxTop()
-                    val left = getBoundingBoxLeft()
-                    val messageX = left + BOUNDING_BOX_WIDTH / 2
-                    val messageY = top + BOUNDING_BOX_HEIGHT / 2 - TEXT_SIZE
-                    canvas.drawText(message, messageX, messageY, textPaint)
-                    Log.v(TAG, "Face within bounding box: $result, message: $message")
+                    // Check if the face is within the bounding box
+                    val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBox(faceLandmarks)
+                    showMessageForFaceNotInBoundingBox(isFaceWithinBoundingBox, message, canvas)
                 }
             }
+        } else if(results?.get(0) is FaceDetectorResult) {
+            val result = results?.get(0) as FaceDetectorResult
+            result.let { faceDetectorResult ->
+                //Check if the face is within the bounding box
+                val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBox(faceDetectorResult.detections()[0])
+                showMessageForFaceNotInBoundingBox(isFaceWithinBoundingBox, message, canvas)
+            }
+        }
 
+
+
+    }
+
+    private fun showMessageForFaceNotInBoundingBox(
+        isFaceWithinBoundingBox: Boolean,
+        message: String?,
+        canvas: Canvas
+    ) {
+        if (!isFaceWithinBoundingBox && message != null) {
+            val top = getBoundingBoxTop()
+            val left = getBoundingBoxLeft()
+            val messageX = left + BOUNDING_BOX_WIDTH / 2
+            val messageY = top + BOUNDING_BOX_HEIGHT / 2 - TEXT_SIZE
+            canvas.drawText(message, messageX, messageY, textPaint)
+            Log.v(
+                TAG,
+                "Face within bounding box: $isFaceWithinBoundingBox, message: $message"
+            )
         }
     }
 
@@ -133,27 +168,46 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     }
 
     private fun isFaceWithinBoundingBox(faceLandmarks: List<NormalizedLandmark>): Pair<Boolean, String?> {
+        val maxOfX = faceLandmarks.maxOf { it.x() }
+        val minOfX = faceLandmarks.minOf { it.x() }
+        val minOfY = faceLandmarks.minOf { it.y() }
+        val maxOfY = faceLandmarks.maxOf { it.y() }
+        return isFaceWithinBoundingBox(minOfX, maxOfX, minOfY, maxOfY)
+    }
+    private fun isFaceWithinBoundingBox(detection: Detection?): Pair<Boolean, String?> {
+        val maxOfX = detection?.boundingBox()?.left ?: 0f
+        val minOfX = detection?.boundingBox()?.right ?: 0f
+        val minOfY = detection?.boundingBox()?.top ?: 0f
+        val maxOfY = detection?.boundingBox()?.bottom ?: 0f
+        return isFaceWithinBoundingBox(minOfX, maxOfX, minOfY, maxOfY)
+    }
+
+    private fun isFaceWithinBoundingBox(
+        minOfX: Float,
+        maxOfX: Float,
+        minOfY: Float,
+        maxOfY: Float,
+    ): Pair<Boolean, String?> {
+        val faceWidth = (maxOfX - minOfX) * imageWidth * scaleFactor
+        val faceHeight = (maxOfY - minOfY) * imageHeight * scaleFactor
+
         val (left, right) = getBoundingBoxLeftAndRight()
         val (top, bottom) = getBoundingBoxTopAndBottom()
 
-        val faceWidth = (faceLandmarks.maxOf { it.x() } - faceLandmarks.minOf { it.x() }) * imageWidth * scaleFactor
-        val faceHeight = (faceLandmarks.maxOf { it.y() } - faceLandmarks.minOf { it.y() }) * imageHeight * scaleFactor
 
         val message = when {
             faceWidth > BOUNDING_BOX_WIDTH * 0.8 || faceHeight > BOUNDING_BOX_HEIGHT * 0.8 -> "Move your face back"
             faceWidth < BOUNDING_BOX_WIDTH * 0.5 || faceHeight < BOUNDING_BOX_HEIGHT * 0.5 -> "Move your face closer"
             else -> {
-                faceLandmarks.forEach { landmark ->
-                    val x = landmark.x() * imageWidth * scaleFactor + (width - imageWidth * scaleFactor) / 2f
-                    val y = landmark.y() * imageHeight * scaleFactor + (height - imageHeight * scaleFactor) / 2f
-                    when {
-                        x < left -> return Pair(false, "Move your face to the right")
-                        x > right -> return Pair(false, "Move your face to the left")
-                        y < top -> return Pair(false, "Move your face down")
-                        y > bottom -> return Pair(false, "Move your face up")
+                when {
+                    minOfX * imageWidth * scaleFactor + (width - imageWidth * scaleFactor) / 2f < left -> return Pair(false, "Move your face to the right")
+                    maxOfX * imageWidth * scaleFactor + (width - imageWidth * scaleFactor) / 2f > right -> return Pair(false, "Move your face to the left")
+                    minOfY * imageHeight * scaleFactor + (height - imageHeight * scaleFactor) / 2f < top -> return Pair(false, "Move your face down")
+                    maxOfY * imageHeight * scaleFactor + (height - imageHeight * scaleFactor) / 2f > bottom -> return Pair(false, "Move your face up")
+                    else -> {
+                        null
                     }
                 }
-                null
             }
         }
 
@@ -209,13 +263,13 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     }
 
     fun setResults(
-        faceLandmarkerResults: FaceLandmarkerResult,
+        taskResults: List<out TaskResult>,
         imageHeight: Int,
         imageWidth: Int,
         runningMode: RunningMode = RunningMode.IMAGE,
         showLandmarks: Boolean = false
     ) {
-        results = faceLandmarkerResults
+        results = taskResults
 
         this.imageHeight = imageHeight
         this.imageWidth = imageWidth

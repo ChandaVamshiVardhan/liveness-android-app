@@ -111,12 +111,12 @@ class FaceDetectorHelper(
             val options = optionsBuilder.build()
             faceDetector = FaceDetector.createFromOptions(context, options)
         } catch (e: IllegalStateException) {
-            faceDetectorListener?.onError(
+            faceDetectorListener?.onDetectorError(
                 "Face detector failed to initialize. See error logs for details"
             )
             Log.e(TAG, "TFLite failed to load model with error: " + e.message)
         } catch (e: RuntimeException) {
-            faceDetectorListener?.onError(
+            faceDetectorListener?.onDetectorError(
                 "Face detector failed to initialize. See error logs for " +
                         "details", GPU_ERROR
             )
@@ -200,7 +200,7 @@ class FaceDetectorHelper(
                         }
                         ?: {
                             didErrorOccurred = true
-                            faceDetectorListener?.onError(
+                            faceDetectorListener?.onDetectorError(
                                 "ResultBundle could not be returned" +
                                         " in detectVideoFile"
                             )
@@ -208,7 +208,7 @@ class FaceDetectorHelper(
                 }
                 ?: run {
                     didErrorOccurred = true
-                    faceDetectorListener?.onError(
+                    faceDetectorListener?.onDetectorError(
                         "Frame at specified time could not be" +
                                 " retrieved when detecting in video."
                     )
@@ -229,7 +229,8 @@ class FaceDetectorHelper(
 
     // Runs face detection on live streaming cameras frame-by-frame and returns the results
     // asynchronously to the caller.
-    fun detectLivestreamFrame(imageProxy: ImageProxy) {
+    fun detectLivestreamFrame(imageProxy: ImageProxy,
+                              isFrontCamera: Boolean) {
 
         if (runningMode != RunningMode.LIVE_STREAM) {
             throw IllegalArgumentException(
@@ -258,12 +259,15 @@ class FaceDetectorHelper(
                 // This can be set behind a bool if the camera is togglable.
                 // Not using postScale here with the front camera causes the horizontal axis
                 // to be mirrored.
-                postScale(
-                    -1f,
-                    1f,
-                    imageProxy.width.toFloat(),
-                    imageProxy.height.toFloat()
-                )
+                // flip image if user use front camera
+                if (isFrontCamera) {
+                    postScale(
+                        -1f,
+                        1f,
+                        imageProxy.width.toFloat(),
+                        imageProxy.height.toFloat()
+                    )
+                }
             }
 
         val rotatedBitmap =
@@ -296,22 +300,26 @@ class FaceDetectorHelper(
         result: FaceDetectorResult,
         input: MPImage
     ) {
-        val finishTimeMs = SystemClock.uptimeMillis()
-        val inferenceTime = finishTimeMs - result.timestampMs()
+        if( result.detections().size > 0 ) {
+            val finishTimeMs = SystemClock.uptimeMillis()
+            val inferenceTime = finishTimeMs - result.timestampMs()
 
-        faceDetectorListener?.onResults(
-            ResultBundle(
-                listOf(result),
-                inferenceTime,
-                input.height,
-                input.width
+            faceDetectorListener?.onDetectorResults(
+                ResultBundle(
+                    listOf(result),
+                    inferenceTime,
+                    input.height,
+                    input.width
+                )
             )
-        )
+        } else {
+            faceDetectorListener?.onDetectorEmpty()
+        }
     }
 
     // Return errors thrown during detection to this FaceDetectorHelper's caller
     private fun returnLivestreamError(error: RuntimeException) {
-        faceDetectorListener?.onError(
+        faceDetectorListener?.onDetectorError(
             error.message ?: "An unknown error has occurred"
         )
     }
@@ -373,7 +381,8 @@ class FaceDetectorHelper(
 
     // Used to pass results or errors back to the calling class
     interface DetectorListener {
-        fun onError(error: String, errorCode: Int = OTHER_ERROR)
-        fun onResults(resultBundle: ResultBundle)
+        fun onDetectorError(error: String, errorCode: Int = OTHER_ERROR)
+        fun onDetectorResults(resultBundle: ResultBundle)
+        fun onDetectorEmpty()
     }
 }

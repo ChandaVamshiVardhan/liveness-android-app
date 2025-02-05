@@ -122,7 +122,7 @@ class FaceLandmarkerHelper(
             faceLandmarker =
                 FaceLandmarker.createFromOptions(context, options)
         } catch (e: IllegalStateException) {
-            faceLandmarkerHelperListener?.onError(
+            faceLandmarkerHelperListener?.onLandmarkerError(
                 "Face Landmarker failed to initialize. See error logs for " +
                         "details"
             )
@@ -132,7 +132,7 @@ class FaceLandmarkerHelper(
             )
         } catch (e: RuntimeException) {
             // This occurs if the model being used does not support GPU
-            faceLandmarkerHelperListener?.onError(
+            faceLandmarkerHelperListener?.onLandmarkerError(
                 "Face Landmarker failed to initialize. See error logs for " +
                         "details", GPU_ERROR
             )
@@ -264,7 +264,7 @@ class FaceLandmarkerHelper(
                             resultList.add(detectionResult)
                         } ?: {
                         didErrorOccurred = true
-                        faceLandmarkerHelperListener?.onError(
+                        faceLandmarkerHelperListener?.onLandmarkerError(
                             "ResultBundle could not be returned" +
                                     " in detectVideoFile"
                         )
@@ -272,7 +272,7 @@ class FaceLandmarkerHelper(
                 }
                 ?: run {
                     didErrorOccurred = true
-                    faceLandmarkerHelperListener?.onError(
+                    faceLandmarkerHelperListener?.onLandmarkerError(
                         "Frame at specified time could not be" +
                                 " retrieved when detecting in video."
                     )
@@ -322,7 +322,7 @@ class FaceLandmarkerHelper(
 
         // If faceLandmarker?.detect() returns null, this is likely an error. Returning null
         // to indicate this.
-        faceLandmarkerHelperListener?.onError(
+        faceLandmarkerHelperListener?.onLandmarkerError(
             "Face Landmarker failed to detect."
         )
         return null
@@ -337,7 +337,7 @@ class FaceLandmarkerHelper(
             val finishTimeMs = SystemClock.uptimeMillis()
             val inferenceTime = finishTimeMs - result.timestampMs()
 
-            faceLandmarkerHelperListener?.onResults(
+            faceLandmarkerHelperListener?.onLandmarkerResults(
                 ResultBundle(
                     result,
                     inferenceTime,
@@ -347,14 +347,14 @@ class FaceLandmarkerHelper(
             )
         }
         else {
-            faceLandmarkerHelperListener?.onEmpty()
+            faceLandmarkerHelperListener?.onLandmarkerEmpty()
         }
     }
 
     // Return errors thrown during detection to this FaceLandmarkerHelper's
     // caller
     private fun returnLivestreamError(error: RuntimeException) {
-        faceLandmarkerHelperListener?.onError(
+        faceLandmarkerHelperListener?.onLandmarkerError(
             error.message ?: "An unknown error has occurred"
         )
     }
@@ -388,9 +388,9 @@ class FaceLandmarkerHelper(
     )
 
     interface LandmarkerListener {
-        fun onError(error: String, errorCode: Int = OTHER_ERROR)
-        fun onResults(resultBundle: ResultBundle)
+        fun onLandmarkerError(error: String, errorCode: Int = OTHER_ERROR)
+        fun onLandmarkerResults(resultBundle: ResultBundle)
 
-        fun onEmpty() {}
+        fun onLandmarkerEmpty() {}
     }
 }

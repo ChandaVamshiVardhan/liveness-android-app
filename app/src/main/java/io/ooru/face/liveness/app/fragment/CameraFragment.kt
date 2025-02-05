@@ -34,6 +34,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.Navigation
+import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveness.app.MainViewModel
@@ -43,8 +44,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
-
+class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, FaceDetectorHelper.DetectorListener {
     companion object {
         private const val TAG = "Face Landmarker"
     }
@@ -55,6 +55,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
         get() = _fragmentCameraBinding!!
 
     private lateinit var faceLandmarkerHelper: FaceLandmarkerHelper
+    private lateinit var faceDetectorHelper: FaceDetectorHelper
+
     private val viewModel: MainViewModel by activityViewModels()
     private val faceBlendshapesResultAdapter by lazy {
         FaceBlendshapesResultAdapter()
@@ -68,6 +70,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
 
     /** Blocking ML operations are performed using this executor */
     private lateinit var backgroundExecutor: ExecutorService
+    private var isLandmarksNeeded = true
 
     override fun onResume() {
         super.onResume()
@@ -153,6 +156,12 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
                 maxNumFaces = viewModel.currentMaxFaces,
                 currentDelegate = viewModel.currentDelegate,
                 faceLandmarkerHelperListener = this
+            )
+
+            faceDetectorHelper = FaceDetectorHelper(
+                context = requireContext(),
+                runningMode = RunningMode.LIVE_STREAM,
+                faceDetectorListener = this
             )
         }
 
@@ -363,10 +372,17 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
     }
 
     private fun detectFace(imageProxy: ImageProxy) {
-        faceLandmarkerHelper.detectLiveStream(
-            imageProxy = imageProxy,
-            isFrontCamera = cameraFacing == CameraSelector.LENS_FACING_FRONT
-        )
+        if (isLandmarksNeeded) {
+            faceLandmarkerHelper.detectLiveStream(
+                imageProxy = imageProxy,
+                isFrontCamera = cameraFacing == CameraSelector.LENS_FACING_FRONT
+            )
+        } else {
+            faceDetectorHelper.detectLivestreamFrame(
+                imageProxy = imageProxy,
+                isFrontCamera = cameraFacing == CameraSelector.LENS_FACING_FRONT
+            )
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -378,7 +394,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
     // Update UI after face have been detected. Extracts original
     // image height/width to scale and place the landmarks properly through
     // OverlayView
-    override fun onResults(
+    override fun onLandmarkerResults(
         resultBundle: FaceLandmarkerHelper.ResultBundle
     ) {
         activity?.runOnUiThread {
@@ -394,7 +410,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
 
                 // Pass necessary information to OverlayView for drawing on the canvas
                 fragmentCameraBinding.overlay.setResults(
-                    resultBundle.result,
+                    listOf(resultBundle.result),
                     resultBundle.inputImageHeight,
                     resultBundle.inputImageWidth,
                     RunningMode.LIVE_STREAM,
@@ -406,7 +422,38 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
         }
     }
 
-    override fun onEmpty() {
+    // Update UI after face have been detected. Extracts original
+    // image height/width to scale and place the landmarks properly through
+    // OverlayView
+    override fun onDetectorResults(
+        resultBundle: FaceDetectorHelper.ResultBundle
+    ) {
+        activity?.runOnUiThread {
+            if (_fragmentCameraBinding != null) {
+                /*if (fragmentCameraBinding.recyclerviewResults.scrollState != SCROLL_STATE_DRAGGING) {
+                    faceBlendshapesResultAdapter.updateResults(resultBundle.result)
+                    faceBlendshapesResultAdapter.notifyDataSetChanged()
+                }*/
+
+
+                /*fragmentCameraBinding.bottomSheetLayout.inferenceTimeVal.text =
+                    String.format("%d ms", resultBundle.inferenceTime)*/
+
+                // Pass necessary information to OverlayView for drawing on the canvas
+                fragmentCameraBinding.overlay.setResults(
+                    resultBundle.results,
+                    resultBundle.inputImageHeight,
+                    resultBundle.inputImageWidth,
+                    RunningMode.LIVE_STREAM,
+                    viewModel.isShowLandmarks
+                )
+                // Force a redraw
+                fragmentCameraBinding.overlay.invalidate()
+            }
+        }
+    }
+
+    override fun onLandmarkerEmpty() {
         fragmentCameraBinding.overlay.clear()
         activity?.runOnUiThread {
             faceBlendshapesResultAdapter.updateResults(null)
@@ -414,7 +461,29 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener {
         }
     }
 
-    override fun onError(error: String, errorCode: Int) {
+    override fun onLandmarkerError(error: String, errorCode: Int) {
+        activity?.runOnUiThread {
+            Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
+            faceBlendshapesResultAdapter.updateResults(null)
+            faceBlendshapesResultAdapter.notifyDataSetChanged()
+
+            /*if (errorCode == FaceLandmarkerHelper.GPU_ERROR) {
+                fragmentCameraBinding.bottomSheetLayout.spinnerDelegate.setSelection(
+                    FaceLandmarkerHelper.DELEGATE_CPU, false
+                )
+            }*/
+        }
+    }
+
+    override fun onDetectorEmpty() {
+        fragmentCameraBinding.overlay.clear()
+        activity?.runOnUiThread {
+            faceBlendshapesResultAdapter.updateResults(null)
+            faceBlendshapesResultAdapter.notifyDataSetChanged()
+        }
+    }
+
+    override fun onDetectorError(error: String, errorCode: Int) {
         activity?.runOnUiThread {
             Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
             faceBlendshapesResultAdapter.updateResults(null)
