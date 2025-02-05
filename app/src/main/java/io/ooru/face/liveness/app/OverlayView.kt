@@ -9,7 +9,7 @@ import android.util.AttributeSet
 import android.util.Log
 import android.view.View
 import androidx.core.content.ContextCompat
-import com.google.mediapipe.tasks.components.containers.Detection
+import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.core.RunningMode
@@ -113,15 +113,28 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                     }
 
                     // Check if the face is within the bounding box
-                    val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBox(faceLandmarks)
+                    val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBoxFromLandmarks(faceLandmarks)
                     showMessageForFaceNotInBoundingBox(isFaceWithinBoundingBox, message, canvas)
                 }
             }
         } else if(results?.get(0) is FaceDetectorResult) {
             val result = results?.get(0) as FaceDetectorResult
+
             result.let { faceDetectorResult ->
+                val keyPoints = result.detections().get(0).keypoints().get()
+                val faceRect = findFaceDetectionBoundingBox(keyPoints, offsetX, offsetY)
+
+                if(showLandmarks) {
+                    // Iterate through each detected face
+                    faceDetectorResult.detections().forEach { detection ->
+                        // Draw all keypoints for the current face
+                        drawFaceKeypoints(canvas, detection.keypoints().get(), offsetX, offsetY)
+                        // Draw bounding box for the current face
+                        drawDetectionBoundingBox(canvas, keyPoints, faceRect, offsetX, offsetY)
+                    }
+                }
                 //Check if the face is within the bounding box
-                val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBox(faceDetectorResult.detections()[0])
+                val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBoxFromFaceRect(faceRect)
                 showMessageForFaceNotInBoundingBox(isFaceWithinBoundingBox, message, canvas)
             }
         }
@@ -167,19 +180,42 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         return Pair(top, bottom)
     }
 
-    private fun isFaceWithinBoundingBox(faceLandmarks: List<NormalizedLandmark>): Pair<Boolean, String?> {
+    private fun isFaceWithinBoundingBoxFromLandmarks(faceLandmarks: List<NormalizedLandmark>): Pair<Boolean, String?> {
         val maxOfX = faceLandmarks.maxOf { it.x() }
         val minOfX = faceLandmarks.minOf { it.x() }
         val minOfY = faceLandmarks.minOf { it.y() }
         val maxOfY = faceLandmarks.maxOf { it.y() }
         return isFaceWithinBoundingBox(minOfX, maxOfX, minOfY, maxOfY)
     }
-    private fun isFaceWithinBoundingBox(detection: Detection?): Pair<Boolean, String?> {
-        val maxOfX = detection?.boundingBox()?.left ?: 0f
-        val minOfX = detection?.boundingBox()?.right ?: 0f
-        val minOfY = detection?.boundingBox()?.top ?: 0f
-        val maxOfY = detection?.boundingBox()?.bottom ?: 0f
-        return isFaceWithinBoundingBox(minOfX, maxOfX, minOfY, maxOfY)
+    private fun isFaceWithinBoundingBoxFromFaceRect(faceRect: RectF): Pair<Boolean, String?> {
+        val scaledMinOfX = faceRect.left
+        val scaledMaxOfX = faceRect.right
+        val scaleMinOfY = faceRect.top
+        val scaleMaxOfY = faceRect.bottom
+
+        val faceWidth = (scaledMaxOfX - scaledMinOfX)
+        val faceHeight = (scaleMaxOfY - scaleMinOfY)
+
+        val (left, right) = getBoundingBoxLeftAndRight()
+        val (top, bottom) = getBoundingBoxTopAndBottom()
+
+        val message = when {
+            faceWidth > BOUNDING_BOX_WIDTH * 0.8 || faceHeight > BOUNDING_BOX_HEIGHT * 0.8 -> "Move your face back"
+            faceWidth < BOUNDING_BOX_WIDTH * 0.5 || faceHeight < BOUNDING_BOX_HEIGHT * 0.5 -> "Move your face closer"
+            else -> {
+                when {
+                    scaledMinOfX < left -> return Pair(false, "Move your face to the right")
+                    scaledMaxOfX > right -> return Pair(false, "Move your face to the left")
+                    scaleMinOfY < top -> return Pair(false, "Move your face down")
+                    scaleMaxOfY > bottom -> return Pair(false, "Move your face up")
+                    else -> {
+                        null
+                    }
+                }
+            }
+        }
+
+        return Pair(message == null, message)
     }
 
     private fun isFaceWithinBoundingBox(
@@ -236,6 +272,84 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
             val y = landmark.y() * imageHeight * scaleFactor + offsetY
             canvas.drawPoint(x, y, pointPaint)
         }
+    }
+
+    private fun drawFaceKeypoints(
+        canvas: Canvas,
+        keypoints: List<NormalizedKeypoint>,
+        offsetX: Float,
+        offsetY: Float
+    ) {
+        keypoints.forEach { keypoint ->
+            val x = keypoint.x() * imageWidth * scaleFactor + offsetX
+            val y = keypoint.y() * imageHeight * scaleFactor + offsetY
+            canvas.drawPoint(x, y, pointPaint)
+        }
+    }
+
+    private fun drawDetectionBoundingBox(
+        canvas: Canvas,
+        keyPoints: List<NormalizedKeypoint>,
+        faceRect: RectF,
+        offsetX: Float,
+        offsetY: Float
+    ) {
+        keyPoints.forEach { keypoint ->
+            val x = keypoint.x() * imageWidth * scaleFactor + offsetX
+            val y = keypoint.y() * imageHeight * scaleFactor + offsetY
+            canvas.drawPoint(x, y, pointPaint)
+        }
+        canvas.drawRect(faceRect, linePaint)
+    }
+
+    private fun findFaceDetectionBoundingBox(
+        keyPoints: List<NormalizedKeypoint>,
+        offsetX: Float,
+        offsetY: Float
+    ): RectF {
+        // Extract keypoints for nose tip, mouth center, left ear, and right ear
+        val leftEye = keyPoints[0]
+        val rightEye = keyPoints[1]
+        val noseTip = keyPoints[2]
+        val mouthCenter = keyPoints[3]
+        val leftEar = keyPoints[4]
+        val rightEar = keyPoints[5]
+
+        // Calculate the width between the ears
+        val earWidth = (rightEar.x() - leftEar.x()) * imageWidth * scaleFactor
+
+        val eyeCenter = NormalizedKeypoint.create(
+            (leftEye.x() + rightEye.x()) / 2,
+            (leftEye.y() + rightEye.y()) / 2
+        )
+
+        val center = NormalizedKeypoint.create(
+            (eyeCenter.x() + noseTip.x()) / 2,
+            (eyeCenter.y() + noseTip.y()) / 2
+        )
+
+        // Calculate the center point at the nose tip
+        val centerX = noseTip.x() * imageWidth * scaleFactor + offsetX
+        val centerY = center.y() * imageHeight * scaleFactor + offsetY
+
+        // Estimate the chin and forehead positions
+        val chinY =
+            mouthCenter.y() * imageHeight * scaleFactor + offsetY + (mouthCenter.y() - noseTip.y()) * imageHeight * scaleFactor
+        val foreheadY =
+            (leftEye.y() + rightEye.y()) / 2 * imageHeight * scaleFactor + offsetY - (noseTip.y() - (keyPoints[0].y() + keyPoints[1].y()) / 2) * imageHeight * scaleFactor
+
+        // Calculate the height to include the chin and forehead
+        val height = 2 * max(centerY - foreheadY, chinY - centerY)
+
+        // Calculate the coordinates of the bounding box
+        val left = centerX - earWidth / 2
+        val top = centerY - height / 2
+        val right = centerX + earWidth / 2
+        val bottom = centerY + height / 2
+
+        // Draw the bounding box
+        val rect = RectF(left, top, right, bottom)
+        return rect
     }
 
     /**

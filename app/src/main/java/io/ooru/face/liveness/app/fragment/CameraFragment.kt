@@ -70,7 +70,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
     /** Blocking ML operations are performed using this executor */
     private lateinit var backgroundExecutor: ExecutorService
-    private var isLandmarksNeeded = true
+    private var isLandmarksNeeded = false
 
     override fun onResume() {
         super.onResume()
