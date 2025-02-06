@@ -80,6 +80,27 @@ class FaceLivenessPipeline(
     fun setEnded() {
         isEnded = true
     }
+
+    fun onFaceNotDetected() {
+        //Invoke face not detected callback current stage
+        stages[currentStageIndex].status = Status.ERROR
+        stages[currentStageIndex].errorMessage = "Face not detected"
+        stages[currentStageIndex].faceNotDetectedCallback?.invoke()
+    }
+
+    fun onMultipleFacesDetected() {
+        //Invoke multiple face detected callback on current stage
+        stages[currentStageIndex].status = Status.ERROR
+        stages[currentStageIndex].errorMessage = "Multiple face detected"
+        stages[currentStageIndex].multipleFaceDetectedCallback?.invoke()
+    }
+
+    fun onError(error: String, errorCode: Int) {
+        //Invoke error callback on each stage
+        stages[currentStageIndex].status = Status.ERROR
+        stages[currentStageIndex].errorMessage = error
+        stages[currentStageIndex].onErrorCallback?.invoke(error, errorCode)
+    }
 }
 
 abstract class PipelineStage(val detectionType: FaceDetectionType,
@@ -88,7 +109,10 @@ abstract class PipelineStage(val detectionType: FaceDetectionType,
                              private val faceDetectorHelper: FaceDetectorHelper,
                              val threshold : Double = 0.5,
                              var faceNotDetectedCallback: (() -> Unit)? = null,
-                             var multipleFaceDetectedCallback: (() -> Unit)? = null) {
+                             var multipleFaceDetectedCallback: (() -> Unit)? = null,
+                             var onErrorCallback: ((error: String, errorCode: Int) -> Unit)? = null
+) {
+
     var score: Double = 0.0
     var status: Status = Status.NOT_STARTED
     var errorMessage: String? = null
@@ -152,13 +176,19 @@ abstract class PipelineStage(val detectionType: FaceDetectionType,
 
 class GlintAnalyzer(
     faceLandmarkerHelper: FaceLandmarkerHelper,
-    faceDetectorHelper: FaceDetectorHelper
+    faceDetectorHelper: FaceDetectorHelper,
+    faceNotDetectedCallback: (() -> Unit)?,
+    multipleFaceDetectedCallback: (() -> Unit)?,
+    onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
 ) : PipelineStage(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
-    THRESHOLD
+    THRESHOLD,
+    faceNotDetectedCallback = faceNotDetectedCallback,
+    multipleFaceDetectedCallback = multipleFaceDetectedCallback,
+    onErrorCallback = onErrorCallback
 ) {
     companion object {
         private const val THRESHOLD = 0.5
@@ -169,13 +199,19 @@ class GlintAnalyzer(
 
 class ColorAnalyzer(
     faceLandmarkerHelper: FaceLandmarkerHelper,
-    faceDetectorHelper: FaceDetectorHelper
+    faceDetectorHelper: FaceDetectorHelper,
+    faceNotDetectedCallback: (() -> Unit)?,
+    multipleFaceDetectedCallback: (() -> Unit)?,
+    onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
 ) : PipelineStage(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
-    THRESHOLD
+    THRESHOLD,
+    faceNotDetectedCallback = faceNotDetectedCallback,
+    multipleFaceDetectedCallback = multipleFaceDetectedCallback,
+    onErrorCallback = onErrorCallback
 ) {
     companion object {
         private const val THRESHOLD = 0.5
@@ -186,13 +222,19 @@ class ColorAnalyzer(
 
 class ShadowAnalyzer(
     faceLandmarkerHelper: FaceLandmarkerHelper,
-    faceDetectorHelper: FaceDetectorHelper
+    faceDetectorHelper: FaceDetectorHelper,
+    faceNotDetectedCallback: (() -> Unit)?,
+    multipleFaceDetectedCallback: (() -> Unit)?,
+    onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
 ) : PipelineStage(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
-    THRESHOLD
+    THRESHOLD,
+    faceNotDetectedCallback = faceNotDetectedCallback,
+    multipleFaceDetectedCallback = multipleFaceDetectedCallback,
+    onErrorCallback = onErrorCallback
 ) {
     companion object {
         private const val THRESHOLD = 0.5
@@ -203,13 +245,19 @@ class ShadowAnalyzer(
 
 class LBPAnalyzer(
     faceLandmarkerHelper: FaceLandmarkerHelper,
-    faceDetectorHelper: FaceDetectorHelper
+    faceDetectorHelper: FaceDetectorHelper,
+    faceNotDetectedCallback: (() -> Unit)?,
+    multipleFaceDetectedCallback: (() -> Unit)?,
+    onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
 ) : PipelineStage(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
-    THRESHOLD
+    THRESHOLD,
+    faceNotDetectedCallback = faceNotDetectedCallback,
+    multipleFaceDetectedCallback = multipleFaceDetectedCallback,
+    onErrorCallback = onErrorCallback
 ) {
     companion object {
         private const val THRESHOLD = 0.5
@@ -220,13 +268,19 @@ class LBPAnalyzer(
 
 class SmileAnalyzer(
     faceLandmarkerHelper: FaceLandmarkerHelper,
-    faceDetectorHelper: FaceDetectorHelper
+    faceDetectorHelper: FaceDetectorHelper,
+    faceNotDetectedCallback: (() -> Unit)?,
+    multipleFaceDetectedCallback: (() -> Unit)?,
+    onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
 ) : PipelineStage(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
-    THRESHOLD
+    THRESHOLD,
+    faceNotDetectedCallback = faceNotDetectedCallback,
+    multipleFaceDetectedCallback = multipleFaceDetectedCallback,
+    onErrorCallback = onErrorCallback
 ) {
     companion object {
         private const val THRESHOLD = 0.5
@@ -237,13 +291,17 @@ class SmileAnalyzer(
 
 class FaceDetector(
     faceLandmarkerHelper: FaceLandmarkerHelper,
-    faceDetectorHelper: FaceDetectorHelper
+    faceDetectorHelper: FaceDetectorHelper,
+    multipleFaceDetectedCallback: (() -> Unit)?,
+    onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
 ) : PipelineStage(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
-    THRESHOLD
+    THRESHOLD,
+    multipleFaceDetectedCallback = multipleFaceDetectedCallback,
+    onErrorCallback = onErrorCallback
 ) {
     companion object {
         private const val THRESHOLD = 0.5

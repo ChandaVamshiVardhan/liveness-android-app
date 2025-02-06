@@ -130,8 +130,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
         // Initialize faceLivenessPipeline and overlayView
         overlayView = fragmentCameraBinding.overlay
-        overlayView.faceNotDetectedCallback = ::handleFaceNotDetected
-        overlayView.multipleFaceDetectedCallback = ::handleMultipleFacesDetected
+        overlayView.faceNotDetectedCallback = faceLivenessPipeline::onFaceNotDetected
+        overlayView.multipleFaceDetectedCallback = faceLivenessPipeline::onMultipleFacesDetected
 
         // Initialize our background executor
         backgroundExecutor = Executors.newSingleThreadExecutor()
@@ -163,12 +163,47 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
             faceLivenessPipeline = FaceLivenessPipeline(
                 listOf(
-                    FaceDetector(faceLandmarkerHelper, faceDetectorHelper),
-                    SmileAnalyzer(faceLandmarkerHelper, faceDetectorHelper),
-                    LBPAnalyzer(faceLandmarkerHelper, faceDetectorHelper),
-                    ShadowAnalyzer(faceLandmarkerHelper, faceDetectorHelper),
-                    ColorAnalyzer(faceLandmarkerHelper, faceDetectorHelper),
-                    GlintAnalyzer(faceLandmarkerHelper, faceDetectorHelper)
+                    FaceDetector(
+                        faceLandmarkerHelper,
+                        faceDetectorHelper,
+                        ::handleMultipleFacesDetected,
+                        ::handleErrorOccurred
+                    ),
+                    SmileAnalyzer(
+                        faceLandmarkerHelper,
+                        faceDetectorHelper,
+                        ::handleFaceNotDetected,
+                        ::handleMultipleFacesDetected,
+                        ::handleErrorOccurred
+                    ),
+                    LBPAnalyzer(
+                        faceLandmarkerHelper,
+                        faceDetectorHelper,
+                        ::handleFaceNotDetected,
+                        ::handleMultipleFacesDetected,
+                        ::handleErrorOccurred
+                    ),
+                    ShadowAnalyzer(
+                        faceLandmarkerHelper,
+                        faceDetectorHelper,
+                        ::handleFaceNotDetected,
+                        ::handleMultipleFacesDetected,
+                        ::handleErrorOccurred
+                    ),
+                    ColorAnalyzer(
+                        faceLandmarkerHelper,
+                        faceDetectorHelper,
+                        ::handleFaceNotDetected,
+                        ::handleMultipleFacesDetected,
+                        ::handleErrorOccurred
+                    ),
+                    GlintAnalyzer(
+                        faceLandmarkerHelper,
+                        faceDetectorHelper,
+                        ::handleFaceNotDetected,
+                        ::handleMultipleFacesDetected,
+                        ::handleErrorOccurred
+                    )
                 )
             )
 
@@ -205,6 +240,24 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             AlertDialog.Builder(requireContext())
                 .setTitle("Multiple faces detected")
                 .setMessage("Multiple faces detected. Exiting...")
+                .setPositiveButton("OK") { dialog, _ ->
+                    dialog.dismiss()
+                    //Exit the fragment
+                    Navigation.findNavController(
+                        requireActivity(), R.id.fragment_container
+                    ).navigateUp()
+                }
+                .show()
+        }
+    }
+
+    private fun handleErrorOccurred(error: String, errorCode: Int) {
+        faceLivenessPipeline.setEnded()
+        activity?.runOnUiThread {
+            //Show alert saying multiple faces detected
+            AlertDialog.Builder(requireContext())
+                .setTitle("Error Occurred")
+                .setMessage("Error occurred: $errorCode - $error")
                 .setPositiveButton("OK") { dialog, _ ->
                     dialog.dismiss()
                     //Exit the fragment
@@ -353,6 +406,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         activity?.runOnUiThread {
             faceBlendshapesResultAdapter.updateResults(null)
             faceBlendshapesResultAdapter.notifyDataSetChanged()
+
+            faceLivenessPipeline.onFaceNotDetected()
         }
     }
 
@@ -362,6 +417,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             faceBlendshapesResultAdapter.updateResults(null)
             faceBlendshapesResultAdapter.notifyDataSetChanged()
 
+            faceLivenessPipeline.onError(error, errorCode)
+
         }
     }
 
@@ -370,6 +427,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         activity?.runOnUiThread {
             faceBlendshapesResultAdapter.updateResults(null)
             faceBlendshapesResultAdapter.notifyDataSetChanged()
+
+            faceLivenessPipeline.onFaceNotDetected()
         }
     }
 
@@ -378,6 +437,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
             faceBlendshapesResultAdapter.updateResults(null)
             faceBlendshapesResultAdapter.notifyDataSetChanged()
+
+            faceLivenessPipeline.onError(error, errorCode)
 
         }
     }
