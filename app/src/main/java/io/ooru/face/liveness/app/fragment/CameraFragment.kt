@@ -283,7 +283,17 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             imageProxy.close()
             return
         }
-        faceLivenessPipeline.feed(imageProxy, cameraFacing)
+        if(!faceLivenessPipeline.feed(imageProxy, cameraFacing)) {
+            //Done with the pipeline
+            faceLivenessPipeline.setEnded()
+
+            //Close the imageProxy
+            imageProxy.close()
+            //Navigate up
+            Navigation.findNavController(
+                requireActivity(), R.id.fragment_container
+            ).navigateUp()
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
