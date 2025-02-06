@@ -9,6 +9,7 @@ import android.util.AttributeSet
 import android.util.Log
 import android.view.View
 import androidx.core.content.ContextCompat
+import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import com.google.mediapipe.tasks.core.TaskResult
@@ -16,11 +17,17 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
+import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
+import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
 import kotlin.math.max
 import kotlin.math.min
 
 class OverlayView(context: Context?, attrs: AttributeSet?) :
     View(context, attrs) {
+
+    var faceLandmarkerHelper: FaceLandmarkerHelper? = null
+    var faceDetectorHelper: FaceDetectorHelper? = null
+    var faceLivenessPipeline: FaceLivenessPipeline? = null
 
     private var showLandmarks: Boolean = false
     private var results: List<TaskResult>? = null
@@ -33,8 +40,8 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     private var imageWidth: Int = 1
     private var imageHeight: Int = 1
 
-    private var faceNotDetectedCallback: Runnable? = null
-    private var multipleFaceDetectedCallback: Runnable ? = null
+    var faceNotDetectedCallback: (() -> Unit)? = null
+    var multipleFaceDetectedCallback: (() -> Unit)? = null
 
     init {
         initPaints()
@@ -80,16 +87,22 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
             || (results?.get(0) is FaceLandmarkerResult && (results?.get(0) as FaceLandmarkerResult).faceLandmarks().isNullOrEmpty())
             || (results?.get(0) is FaceDetectorResult && (results?.get(0) as FaceDetectorResult).detections().isNullOrEmpty())) {
             clear()
+            faceNotDetectedCallback?.invoke()
             return
         }
         if(results?.get(0) is FaceDetectorResult) {
             val result = results?.get(0) as FaceDetectorResult
             if(result.detections().size > 1) {
                 canvas.drawText("More than one face detected", width / 2f, height / 2f, textPaint)
+                multipleFaceDetectedCallback?.invoke()
                 return
             }
         }
 
+        handleFacePosition(canvas)
+    }
+
+    private fun handleFacePosition(canvas: Canvas) {
         // Calculate scaled image dimensions
         val scaledImageWidth = imageWidth * scaleFactor
         val scaledImageHeight = imageHeight * scaleFactor
@@ -98,49 +111,65 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         val offsetX = (width - scaledImageWidth) / 2f
         val offsetY = (height - scaledImageHeight) / 2f
 
-
         if (results?.get(0) is FaceLandmarkerResult) {
-            val result = results?.get(0) as FaceLandmarkerResult
-            result.let { faceLandmarkerResult ->
+            checkFaceLandmarksInBounds(canvas, offsetX, offsetY)
+        } else if (results?.get(0) is FaceDetectorResult) {
+            checkFaceDectionInBounds( canvas, offsetX, offsetY)
+        }
+    }
 
+    private fun checkFaceDectionInBounds(
+        canvas: Canvas,
+        offsetX: Float,
+        offsetY: Float,
+    ) {
+        val result = results?.get(0) as FaceDetectorResult
+
+        result.let { faceDetectorResult ->
+            val keyPoints = result.detections().get(0).keypoints().get()
+            val faceRect = findFaceDetectionBoundingBox(keyPoints, offsetX, offsetY)
+
+            if (showLandmarks) {
                 // Iterate through each detected face
-                faceLandmarkerResult.faceLandmarks().forEach { faceLandmarks ->
-                    if (showLandmarks) {
-                        // Draw all landmarks for the current face
-                        drawFaceLandmarks(canvas, faceLandmarks, offsetX, offsetY)
-                        // Draw all connectors for the current face
-                        drawFaceConnectors(canvas, faceLandmarks, offsetX, offsetY)
-                    }
-
-                    // Check if the face is within the bounding box
-                    val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBoxFromLandmarks(faceLandmarks)
-                    showMessageForFaceNotInBoundingBox(isFaceWithinBoundingBox, message, canvas)
+                faceDetectorResult.detections().forEach { detection ->
+                    // Draw all keypoints for the current face
+                    drawFaceKeypoints(canvas, detection.keypoints().get(), offsetX, offsetY)
+                    // Draw bounding box for the current face
+                    drawDetectionBoundingBox(canvas, keyPoints, faceRect, offsetX, offsetY)
                 }
             }
-        } else if(results?.get(0) is FaceDetectorResult) {
-            val result = results?.get(0) as FaceDetectorResult
+            //Check if the face is within the bounding box
+            val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBoxFromFaceRect(
+                faceRect
+            )
+            showMessageForFaceNotInBoundingBox(isFaceWithinBoundingBox, message, canvas)
+        }
+    }
 
-            result.let { faceDetectorResult ->
-                val keyPoints = result.detections().get(0).keypoints().get()
-                val faceRect = findFaceDetectionBoundingBox(keyPoints, offsetX, offsetY)
+    private fun checkFaceLandmarksInBounds(
+        canvas: Canvas,
+        offsetX: Float,
+        offsetY: Float
+    ) {
+        val result = results?.get(0) as FaceLandmarkerResult
+        result.let { faceLandmarkerResult ->
 
-                if(showLandmarks) {
-                    // Iterate through each detected face
-                    faceDetectorResult.detections().forEach { detection ->
-                        // Draw all keypoints for the current face
-                        drawFaceKeypoints(canvas, detection.keypoints().get(), offsetX, offsetY)
-                        // Draw bounding box for the current face
-                        drawDetectionBoundingBox(canvas, keyPoints, faceRect, offsetX, offsetY)
-                    }
+            // Iterate through each detected face
+            faceLandmarkerResult.faceLandmarks().forEach { faceLandmarks ->
+                if (showLandmarks) {
+                    // Draw all landmarks for the current face
+                    drawFaceLandmarks(canvas, faceLandmarks, offsetX, offsetY)
+                    // Draw all connectors for the current face
+                    drawFaceConnectors(canvas, faceLandmarks, offsetX, offsetY)
                 }
-                //Check if the face is within the bounding box
-                val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBoxFromFaceRect(faceRect)
+
+                // Check if the face is within the bounding box
+                val (isFaceWithinBoundingBox, message) = isFaceWithinBoundingBoxFromLandmarks(
+                    faceLandmarks
+                )
                 showMessageForFaceNotInBoundingBox(isFaceWithinBoundingBox, message, canvas)
             }
         }
-
-
-
     }
 
     private fun showMessageForFaceNotInBoundingBox(
