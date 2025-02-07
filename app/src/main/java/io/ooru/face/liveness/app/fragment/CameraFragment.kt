@@ -130,8 +130,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
         // Initialize faceLivenessPipeline and overlayView
         overlayView = fragmentCameraBinding.overlay
-        overlayView.faceNotDetectedCallback = faceLivenessPipeline::onFaceNotDetected
-        overlayView.multipleFaceDetectedCallback = faceLivenessPipeline::onMultipleFacesDetected
 
         // Initialize our background executor
         backgroundExecutor = Executors.newSingleThreadExecutor()
@@ -211,6 +209,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             overlayView.faceDetectorHelper = faceDetectorHelper
             overlayView.faceLivenessPipeline = faceLivenessPipeline
 
+            overlayView.faceNotDetectedCallback = faceLivenessPipeline::onFaceNotDetected
+            overlayView.multipleFaceDetectedCallback = faceLivenessPipeline::onMultipleFacesDetected
         }
 
     }

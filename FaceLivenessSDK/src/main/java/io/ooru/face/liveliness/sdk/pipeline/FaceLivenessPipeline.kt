@@ -82,24 +82,27 @@ class FaceLivenessPipeline(
     }
 
     fun onFaceNotDetected() {
-        //Invoke face not detected callback current stage
-        stages[currentStageIndex].status = Status.ERROR
-        stages[currentStageIndex].errorMessage = "Face not detected"
-        stages[currentStageIndex].faceNotDetectedCallback?.invoke()
+        stages[currentStageIndex].faceNotDetectedCallback?.let {
+            stages[currentStageIndex].status = Status.ERROR
+            stages[currentStageIndex].errorMessage = "Face not detected"
+            stages[currentStageIndex].faceNotDetectedCallback?.invoke()
+        }
     }
 
     fun onMultipleFacesDetected() {
-        //Invoke multiple face detected callback on current stage
-        stages[currentStageIndex].status = Status.ERROR
-        stages[currentStageIndex].errorMessage = "Multiple face detected"
-        stages[currentStageIndex].multipleFaceDetectedCallback?.invoke()
+        stages[currentStageIndex].multipleFaceDetectedCallback?.let {
+            stages[currentStageIndex].status = Status.ERROR
+            stages[currentStageIndex].errorMessage = "Multiple face detected"
+            stages[currentStageIndex].multipleFaceDetectedCallback?.invoke()
+        }
     }
 
     fun onError(error: String, errorCode: Int) {
-        //Invoke error callback on each stage
-        stages[currentStageIndex].status = Status.ERROR
-        stages[currentStageIndex].errorMessage = error
-        stages[currentStageIndex].onErrorCallback?.invoke(error, errorCode)
+        stages[currentStageIndex].onErrorCallback?. let {
+            stages[currentStageIndex].status = Status.ERROR
+            stages[currentStageIndex].errorMessage = error
+            stages[currentStageIndex].onErrorCallback?.invoke(error, errorCode)
+        }
     }
 }
 
