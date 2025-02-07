@@ -25,6 +25,8 @@ class MainViewModel : ViewModel() {
 
     private var _showLandmarks: Boolean = false
 
+    private var _desiredFPS: Int = DEFAULT_FPS
+
     private var _delegate: Int = FaceLandmarkerHelper.DELEGATE_CPU
     private var _minFaceDetectionConfidence: Float =
         FaceLandmarkerHelper.DEFAULT_FACE_DETECTION_CONFIDENCE
@@ -48,6 +50,8 @@ class MainViewModel : ViewModel() {
 
     val isShowLandmarks: Boolean get() = _showLandmarks
 
+    val desiredFPS: Int get() = _desiredFPS
+
     fun setDelegate(delegate: Int) {
         _delegate = delegate
     }
@@ -67,5 +71,13 @@ class MainViewModel : ViewModel() {
     }
     fun setShowLandmarks(show: Boolean) {
         _showLandmarks = show
+    }
+
+    fun setDesiredFPS(fps: Int) {
+        _desiredFPS = fps
+    }
+
+    companion object {
+        val DEFAULT_FPS = 5
     }
 }

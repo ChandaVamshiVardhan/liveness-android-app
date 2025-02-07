@@ -71,6 +71,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     private lateinit var backgroundExecutor: ExecutorService
     private var isLandmarksNeeded = false
 
+    private var lastProcessedTime = 0L
+
     override fun onResume() {
         super.onResume()
         // Make sure that all permissions are still present, since the
@@ -335,20 +337,32 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     }
 
     private fun detectFace(imageProxy: ImageProxy) {
-        if(faceLivenessPipeline.isEnded()) {
-            imageProxy.close()
-            return
-        }
-        if(!faceLivenessPipeline.feed(imageProxy, cameraFacing)) {
-            //Done with the pipeline
-            faceLivenessPipeline.setEnded()
+        val currentTime = System.currentTimeMillis()
+        val timeElapsed = currentTime - lastProcessedTime
 
-            //Close the imageProxy
+        // Calculate the interval in milliseconds for the desired FPS
+        val frameInterval = 1000 / viewModel.desiredFPS
+
+        if (timeElapsed >= frameInterval) {
+            lastProcessedTime = currentTime
+
+            if (faceLivenessPipeline.isEnded()) {
+                imageProxy.close()
+                return
+            }
+            if (!faceLivenessPipeline.feed(imageProxy, cameraFacing)) {
+                // Done with the pipeline
+                faceLivenessPipeline.setEnded()
+
+                // Close the imageProxy
+                imageProxy.close()
+                // Navigate up
+                Navigation.findNavController(
+                    requireActivity(), R.id.fragment_container
+                ).navigateUp()
+            }
+        } else {
             imageProxy.close()
-            //Navigate up
-            Navigation.findNavController(
-                requireActivity(), R.id.fragment_container
-            ).navigateUp()
         }
     }
 
