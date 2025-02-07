@@ -21,6 +21,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.Navigation
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
+import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.ColorAnalyzer
@@ -29,6 +30,7 @@ import io.ooru.face.liveliness.sdk.pipeline.SmileAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
 import io.ooru.face.liveliness.sdk.pipeline.GlintAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.LBPAnalyzer
+import io.ooru.face.liveliness.sdk.pipeline.PipelineStage
 import io.ooru.face.liveliness.sdk.pipeline.ShadowAnalyzer
 import io.ooru.face.liveness.app.MainViewModel
 import io.ooru.face.liveness.app.OverlayView
@@ -202,7 +204,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                         ::handleMultipleFacesDetected,
                         ::handleErrorOccurred
                     )
-                )
+                ) as List<PipelineStage<in TaskResult>>
             )
 
             overlayView.faceLandmarkerHelper = faceLandmarkerHelper
@@ -211,6 +213,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
             overlayView.faceNotDetectedCallback = faceLivenessPipeline::onFaceNotDetected
             overlayView.multipleFaceDetectedCallback = faceLivenessPipeline::onMultipleFacesDetected
+            overlayView.faceDetectedInBoundsCallback = faceLivenessPipeline::onFaceDetectedInBounds
         }
 
     }

@@ -25,6 +25,7 @@ import kotlin.math.min
 class OverlayView(context: Context?, attrs: AttributeSet?) :
     View(context, attrs) {
 
+    var faceDetectedInBoundsCallback: ((TaskResult) -> Unit)? = null
     var faceLandmarkerHelper: FaceLandmarkerHelper? = null
     var faceDetectorHelper: FaceDetectorHelper? = null
     var faceLivenessPipeline: FaceLivenessPipeline? = null
@@ -99,10 +100,15 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
             }
         }
 
-        handleFacePosition(canvas)
+        if(handleFacePosition(canvas)) {
+            if (results?.get(0) is TaskResult) {
+                val result = results?.get(0) as TaskResult
+                faceLivenessPipeline?.onFaceDetectedInBounds(result)
+            }
+        }
     }
 
-    private fun handleFacePosition(canvas: Canvas) {
+    private fun handleFacePosition(canvas: Canvas):Boolean {
         // Calculate scaled image dimensions
         val scaledImageWidth = imageWidth * scaleFactor
         val scaledImageHeight = imageHeight * scaleFactor
@@ -111,27 +117,31 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         val offsetX = (width - scaledImageWidth) / 2f
         val offsetY = (height - scaledImageHeight) / 2f
 
-        if (results?.get(0) is FaceLandmarkerResult) {
+       val isFaceInBounds = if (results?.get(0) is FaceLandmarkerResult) {
             checkFaceLandmarksInBounds(canvas, offsetX, offsetY)
         } else if (results?.get(0) is FaceDetectorResult) {
             checkFaceDectionInBounds( canvas, offsetX, offsetY)
-        }
+        } else {
+            false
+       }
+
+        return isFaceInBounds
     }
 
     private fun checkFaceDectionInBounds(
         canvas: Canvas,
         offsetX: Float,
         offsetY: Float,
-    ) {
-        val result = results?.get(0) as FaceDetectorResult
+    ):Boolean {
+        val result = results?.get(0) as FaceDetectorResult?
 
-        result.let { faceDetectorResult ->
-            val keyPoints = result.detections().get(0).keypoints().get()
+        result?.let {
+            val keyPoints = it.detections().get(0).keypoints().get()
             val faceRect = findFaceDetectionBoundingBox(keyPoints, offsetX, offsetY)
 
             if (showLandmarks) {
                 // Iterate through each detected face
-                faceDetectorResult.detections().forEach { detection ->
+                it.detections().forEach { detection ->
                     // Draw all keypoints for the current face
                     drawFaceKeypoints(canvas, detection.keypoints().get(), offsetX, offsetY)
                     // Draw bounding box for the current face
@@ -143,14 +153,16 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                 faceRect
             )
             showMessageForFaceNotInBoundingBox(isFaceWithinBoundingBox, message, canvas)
+            return isFaceWithinBoundingBox
         }
+        return false
     }
 
     private fun checkFaceLandmarksInBounds(
         canvas: Canvas,
         offsetX: Float,
         offsetY: Float
-    ) {
+    ):Boolean {
         val result = results?.get(0) as FaceLandmarkerResult
         result.let { faceLandmarkerResult ->
 
@@ -168,15 +180,17 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                     faceLandmarks
                 )
                 showMessageForFaceNotInBoundingBox(isFaceWithinBoundingBox, message, canvas)
+                return isFaceWithinBoundingBox
             }
         }
+        return false
     }
 
     private fun showMessageForFaceNotInBoundingBox(
         isFaceWithinBoundingBox: Boolean,
         message: String?,
         canvas: Canvas
-    ) {
+    ){
         if (!isFaceWithinBoundingBox && message != null) {
             val top = getBoundingBoxTop()
             val left = getBoundingBoxLeft()
@@ -225,26 +239,14 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         val faceWidth = (scaledMaxOfX - scaledMinOfX)
         val faceHeight = (scaleMaxOfY - scaleMinOfY)
 
-        val (left, right) = getBoundingBoxLeftAndRight()
-        val (top, bottom) = getBoundingBoxTopAndBottom()
-
-        val message = when {
-            faceWidth > BOUNDING_BOX_WIDTH * 0.8 || faceHeight > BOUNDING_BOX_HEIGHT * 0.8 -> "Move your face back"
-            faceWidth < BOUNDING_BOX_WIDTH * 0.5 || faceHeight < BOUNDING_BOX_HEIGHT * 0.5 -> "Move your face closer"
-            else -> {
-                when {
-                    scaledMinOfX < left -> return Pair(false, "Move your face to the right")
-                    scaledMaxOfX > right -> return Pair(false, "Move your face to the left")
-                    scaleMinOfY < top -> return Pair(false, "Move your face down")
-                    scaleMaxOfY > bottom -> return Pair(false, "Move your face up")
-                    else -> {
-                        null
-                    }
-                }
-            }
-        }
-
-        return Pair(message == null, message)
+        return isFaceWithinBoundingBox(
+            faceWidth,
+            faceHeight,
+            scaledMinOfX,
+            scaledMaxOfX,
+            scaleMinOfY,
+            scaleMaxOfY
+        )
     }
 
     private fun isFaceWithinBoundingBox(
@@ -253,9 +255,25 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         minOfY: Float,
         maxOfY: Float,
     ): Pair<Boolean, String?> {
+        val scaledMinOfX = minOfX * imageWidth * scaleFactor + (width - imageWidth * scaleFactor) / 2f
+        val scaledMaxOfX = maxOfX * imageWidth * scaleFactor + (width - imageWidth * scaleFactor) / 2f
+        val scaledMinOfY = minOfY * imageHeight * scaleFactor + (height - imageHeight * scaleFactor) / 2f
+        val scaledMaxOfY = maxOfY * imageHeight * scaleFactor + (height - imageHeight * scaleFactor) / 2f
+
         val faceWidth = (maxOfX - minOfX) * imageWidth * scaleFactor
         val faceHeight = (maxOfY - minOfY) * imageHeight * scaleFactor
 
+        return isFaceWithinBoundingBox(faceWidth, faceHeight, scaledMinOfX, scaledMaxOfX, scaledMinOfY, scaledMaxOfY)
+    }
+
+    private fun isFaceWithinBoundingBox(
+        faceWidth: Float,
+        faceHeight: Float,
+        scaledMinOfX: Float,
+        scaledMaxOfX: Float,
+        scaledMinOfY: Float,
+        scaledMaxOfY: Float
+    ): Pair<Boolean, String?> {
         val (left, right) = getBoundingBoxLeftAndRight()
         val (top, bottom) = getBoundingBoxTopAndBottom()
 
@@ -265,10 +283,10 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
             faceWidth < BOUNDING_BOX_WIDTH * 0.5 || faceHeight < BOUNDING_BOX_HEIGHT * 0.5 -> "Move your face closer"
             else -> {
                 when {
-                    minOfX * imageWidth * scaleFactor + (width - imageWidth * scaleFactor) / 2f < left -> return Pair(false, "Move your face to the right")
-                    maxOfX * imageWidth * scaleFactor + (width - imageWidth * scaleFactor) / 2f > right -> return Pair(false, "Move your face to the left")
-                    minOfY * imageHeight * scaleFactor + (height - imageHeight * scaleFactor) / 2f < top -> return Pair(false, "Move your face down")
-                    maxOfY * imageHeight * scaleFactor + (height - imageHeight * scaleFactor) / 2f > bottom -> return Pair(false, "Move your face up")
+                    scaledMinOfX < left -> return Pair(false, "Move your face to the right")
+                    scaledMaxOfX > right -> return Pair(false, "Move your face to the left")
+                    scaledMinOfY < top -> return Pair(false, "Move your face down")
+                    scaledMaxOfY > bottom -> return Pair(false, "Move your face up")
                     else -> {
                         null
                     }

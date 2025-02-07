@@ -4,10 +4,13 @@ import android.util.Log
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
+import com.google.mediapipe.tasks.core.TaskResult
+import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
+import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 
 class FaceLivenessPipeline(
-    private val stages: List<PipelineStage>,
+    private val stages: List<PipelineStage<in TaskResult>>,
 ) {
     companion object {
         private const val THRESHOLD = 0.7
@@ -82,6 +85,7 @@ class FaceLivenessPipeline(
     }
 
     fun onFaceNotDetected() {
+        if(isEnded) return
         stages[currentStageIndex].faceNotDetectedCallback?.let {
             stages[currentStageIndex].status = Status.ERROR
             stages[currentStageIndex].errorMessage = "Face not detected"
@@ -90,6 +94,7 @@ class FaceLivenessPipeline(
     }
 
     fun onMultipleFacesDetected() {
+        if(isEnded) return
         stages[currentStageIndex].multipleFaceDetectedCallback?.let {
             stages[currentStageIndex].status = Status.ERROR
             stages[currentStageIndex].errorMessage = "Multiple face detected"
@@ -98,15 +103,22 @@ class FaceLivenessPipeline(
     }
 
     fun onError(error: String, errorCode: Int) {
+        if(isEnded) return
         stages[currentStageIndex].onErrorCallback?. let {
             stages[currentStageIndex].status = Status.ERROR
             stages[currentStageIndex].errorMessage = error
             stages[currentStageIndex].onErrorCallback?.invoke(error, errorCode)
         }
     }
+
+    fun onFaceDetectedInBounds(taskResult: TaskResult) {
+        if(isEnded) return
+
+        stages[currentStageIndex].onFaceDetectedInBounds(taskResult)
+    }
 }
 
-abstract class PipelineStage(val detectionType: FaceDetectionType,
+abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                              val weightage: Double,
                              private val faceLandmarkerHelper: FaceLandmarkerHelper,
                              private val faceDetectorHelper: FaceDetectorHelper,
@@ -121,7 +133,7 @@ abstract class PipelineStage(val detectionType: FaceDetectionType,
     var errorMessage: String? = null
     var faceResult: FaceResult = FaceResult.UNKNOWN
 
-    open fun execute(imageProxy: ImageProxy, cameraFacing: Int, previousStages: List<PipelineStage>): Status {
+    open fun execute(imageProxy: ImageProxy, cameraFacing: Int, previousStages: List<PipelineStage<TaskResult>>): Status {
         Log.d("PipelineStage", "Executing stage ${previousStages.size} - $this")
         if(status == Status.SUCCESS || status == Status.ERROR) {
             Log.d("PipelineStage", "Stage already completed with status $status and result $faceResult")
@@ -174,6 +186,8 @@ abstract class PipelineStage(val detectionType: FaceDetectionType,
             faceResult = FaceResult.FAKE
         }
     }
+
+    abstract fun onFaceDetectedInBounds(taskResult: T)
 }
 
 
@@ -183,7 +197,7 @@ class GlintAnalyzer(
     faceNotDetectedCallback: (() -> Unit)?,
     multipleFaceDetectedCallback: (() -> Unit)?,
     onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
-) : PipelineStage(
+) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
@@ -198,6 +212,10 @@ class GlintAnalyzer(
         private const val WEIGHTAGE = 0.3
     }
 
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult) {
+        Log.d(this.javaClass.name, "Processing detected face")
+    }
+
 }
 
 class ColorAnalyzer(
@@ -206,7 +224,7 @@ class ColorAnalyzer(
     faceNotDetectedCallback: (() -> Unit)?,
     multipleFaceDetectedCallback: (() -> Unit)?,
     onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
-) : PipelineStage(
+) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
@@ -219,6 +237,10 @@ class ColorAnalyzer(
     companion object {
         private const val THRESHOLD = 0.5
         private const val WEIGHTAGE = 0.15
+    }
+
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult) {
+        Log.d(this.javaClass.name, "Processing detected face")
     }
 
 }
@@ -229,7 +251,7 @@ class ShadowAnalyzer(
     faceNotDetectedCallback: (() -> Unit)?,
     multipleFaceDetectedCallback: (() -> Unit)?,
     onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
-) : PipelineStage(
+) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
@@ -244,6 +266,10 @@ class ShadowAnalyzer(
         private const val WEIGHTAGE = 0.15
     }
 
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult) {
+        Log.d(this.javaClass.name, "Processing detected face")
+    }
+
 }
 
 class LBPAnalyzer(
@@ -252,7 +278,7 @@ class LBPAnalyzer(
     faceNotDetectedCallback: (() -> Unit)?,
     multipleFaceDetectedCallback: (() -> Unit)?,
     onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
-) : PipelineStage(
+) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
@@ -265,6 +291,10 @@ class LBPAnalyzer(
     companion object {
         private const val THRESHOLD = 0.5
         private const val WEIGHTAGE = 0.2
+    }
+
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult) {
+        Log.d(this.javaClass.name, "Processing detected face")
     }
 
 }
@@ -275,7 +305,7 @@ class SmileAnalyzer(
     faceNotDetectedCallback: (() -> Unit)?,
     multipleFaceDetectedCallback: (() -> Unit)?,
     onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
-) : PipelineStage(
+) : PipelineStage<FaceLandmarkerResult>(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
@@ -290,6 +320,10 @@ class SmileAnalyzer(
         private const val WEIGHTAGE = 0.2
     }
 
+    override fun onFaceDetectedInBounds(taskResult: FaceLandmarkerResult) {
+        Log.d(this.javaClass.name, "Processing detected face")
+    }
+
 }
 
 class FaceDetector(
@@ -297,7 +331,7 @@ class FaceDetector(
     faceDetectorHelper: FaceDetectorHelper,
     multipleFaceDetectedCallback: (() -> Unit)?,
     onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
-) : PipelineStage(
+) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
     faceLandmarkerHelper,
@@ -309,6 +343,10 @@ class FaceDetector(
     companion object {
         private const val THRESHOLD = 0.5
         private const val WEIGHTAGE = 0.2
+    }
+
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult) {
+        Log.d(this.javaClass.name, "Processing detected face")
     }
 
 }
