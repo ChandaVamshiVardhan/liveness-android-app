@@ -45,6 +45,7 @@
     <string name="label_num_faces">Number of Faces</string>
     <string name="label_delegate">Delegate</string>
     <string name="show_landmarks">Show Landmarks</string>
+    <string name="image_view_description">\"Image</string>
 
     <string-array name="delegate_spinner_titles">
         <item>CPU</item>

@@ -481,15 +481,26 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         invalidate()
     }
 
-    private fun cropImageToBoundingBox(inputBitmap: Bitmap): Bitmap {
-        val (left, right) = getBoundingBoxLeftAndRight()
-        val (top, bottom) = getBoundingBoxTopAndBottom()
+   private fun cropImageToBoundingBox(inputBitmap: Bitmap): Bitmap {
+       val (left, right) = getBoundingBoxLeftAndRight()
+       val (top, bottom) = getBoundingBoxTopAndBottom()
 
-        val width = (right - left).toInt()
-        val height = (bottom - top).toInt()
+       val width = (right - left).toInt()
+       val height = (bottom - top).toInt()
 
-        return Bitmap.createBitmap(inputBitmap, left.toInt(), top.toInt(), width, height)
-    }
+       val scaledImageWidth = imageWidth * scaleFactor
+       val scaledImageHeight = imageHeight * scaleFactor
+
+       // Calculate offsets to center the image on the canvas
+       val offsetX = (width - scaledImageWidth) / 4f
+       val offsetY = (height - scaledImageHeight) / 8f
+
+       // Scale the input bitmap to match the OverlayView dimensions
+       val scaledBitmap = Bitmap.createScaledBitmap(inputBitmap, (imageWidth * scaleFactor).toInt(), (imageHeight * scaleFactor).toInt(), true)
+
+       val croppedImage = Bitmap.createBitmap(scaledBitmap, (left - offsetX).toInt(), (top - offsetY).toInt(), width, height)
+       return croppedImage
+   }
 
     private fun convertBitmapToBytes(bitmap: Bitmap): ByteArray {
         val byteArrayOutputStream = ByteArrayOutputStream()
