@@ -119,14 +119,14 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                             } else {
                                 null
                             }
-                        faceLivenessPipeline?.onFaceDetectedInBounds(result, croppedImageBytes)
+                        faceLivenessPipeline?.onFaceDetectedInBounds(result, croppedImageBytes, canvas, context)
                     }
                 } else {
                     try {
                         if (result is FaceLandmarkerResult) {
-                            faceLivenessPipeline?.onFaceDetectedInBounds(result as FaceLandmarkerResult, null)
+                            faceLivenessPipeline?.onFaceDetectedInBounds(result as FaceLandmarkerResult, null, canvas, context)
                         } else if (result is FaceDetectorResult) {
-                            faceLivenessPipeline?.onFaceDetectedInBounds(result as FaceDetectorResult, null)
+                            faceLivenessPipeline?.onFaceDetectedInBounds(result as FaceDetectorResult, null, canvas, context)
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Error processing face detection result: $e", e)

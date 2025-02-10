@@ -1,6 +1,12 @@
 package io.ooru.face.liveliness.sdk.pipeline
 
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.util.Log
+import android.widget.Toast
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
@@ -126,15 +132,15 @@ class FaceLivenessPipeline(
         }
     }
 
-    fun onFaceDetectedInBounds(taskResult: TaskResult, imageBytes: ByteArray?) {
+    fun onFaceDetectedInBounds(taskResult: TaskResult, imageBytes: ByteArray?,canvas: Canvas? = null, context: Context? = null) {
         if(isEnded) return
         if(stages[currentStageIndex].detectionType == FaceDetectionType.LANDMARKS_BASED) {
             if(taskResult is FaceLandmarkerResult) {
-                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceLandmarkerResult, imageBytes)
+                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceLandmarkerResult, imageBytes, canvas, context)
             }
         } else {
             if(taskResult is FaceDetectorResult) {
-                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceDetectorResult, imageBytes)
+                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceDetectorResult, imageBytes, canvas, context)
             }
         }
 
@@ -231,8 +237,8 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         }
     }
 
-    abstract fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?)
-    fun clearPaints() {
+    abstract fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null,  context : Context?=null)
+    open fun clearPaints() {
         //clear paints for this stage
     }
 }
@@ -257,7 +263,7 @@ class FaceDetector(
         private const val WEIGHTAGE = 0.2
     }
 
-    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?) {
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
         Log.d(this.javaClass.name, "Processing detected face")
         //Set the score based on the detection result
         score =
@@ -295,8 +301,33 @@ class SmileAnalyzer(
         private const val THRESHOLD = 0.5
         private const val WEIGHTAGE = 0.2
     }
+    private val smilePleaseText = Paint()
 
-    override fun onFaceDetectedInBounds(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?) {
+    init {
+        initPaints()
+    }
+
+    private fun initPaints() {
+        //initialize paints for this stage
+        // Create a paint object to draw "Smile Please" test on the canvas in Blue colored text
+        smilePleaseText.apply {
+            color = Color.BLUE
+            textSize = 100.0f
+            textAlign = Paint.Align.CENTER
+            textScaleX = 1.0f
+            typeface = Typeface.DEFAULT_BOLD
+            setShadowLayer(5.0f, 5.0f, 5.0f, Color.BLACK)
+        }
+    }
+
+    override fun clearPaints() {
+        super.clearPaints()
+        //clear paints for this stage
+        smilePleaseText.reset()
+    }
+
+
+    override fun onFaceDetectedInBounds(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
         Log.d(this.javaClass.name, "Processing detected face")
         //Set the score based on
         score = getSmileScore(taskResult)?.toDouble().also { score ->
@@ -309,9 +340,14 @@ class SmileAnalyzer(
         Log.d("SmileDetection", "Smile score: $score" )
         if(score > THRESHOLD) {
             status = Status.SUCCESS
+            //Show a toast saying "Smile Detected"
+            Toast.makeText(context, "Smile Detected", Toast.LENGTH_SHORT).show()
+            //Clear the "Smile Please" text on the canvas if smile score is above threshold
+            clearPaints();
         } else {
             status = Status.IN_PROGRESS
-
+            //Show "Smile Please" text on the canvas if smile score is below threshold
+            canvas?.drawText("Smile Please", canvas.width / 2.0f, canvas.height / 2.0f, smilePleaseText)
         }
 
     }
@@ -355,7 +391,7 @@ class LBPAnalyzer(
         private const val WEIGHTAGE = 0.2
     }
 
-    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?) {
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
         Log.d(this.javaClass.name, "Processing detected face")
     }
 
@@ -383,7 +419,7 @@ class ShadowAnalyzer(
         private const val WEIGHTAGE = 0.15
     }
 
-    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?) {
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
         Log.d(this.javaClass.name, "Processing detected face")
     }
 
@@ -411,7 +447,7 @@ class ColorAnalyzer(
         private const val WEIGHTAGE = 0.15
     }
 
-    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?) {
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
         Log.d(this.javaClass.name, "Processing detected face")
     }
 
@@ -439,7 +475,7 @@ class GlintAnalyzer(
         private const val WEIGHTAGE = 0.3
     }
 
-    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?) {
+    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
         Log.d(this.javaClass.name, "Processing detected face")
     }
 

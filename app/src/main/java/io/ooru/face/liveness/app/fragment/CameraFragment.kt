@@ -58,9 +58,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
 
     private val viewModel: MainViewModel by activityViewModels()
-    private val faceBlendshapesResultAdapter by lazy {
-        FaceBlendshapesResultAdapter()
-    }
 
     private var preview: Preview? = null
     private var imageAnalyzer: ImageAnalysis? = null
@@ -425,9 +422,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     override fun onLandmarkerEmpty() {
         fragmentCameraBinding.overlay.clear()
         activity?.runOnUiThread {
-            faceBlendshapesResultAdapter.updateResults(null)
-            faceBlendshapesResultAdapter.notifyDataSetChanged()
-
             faceLivenessPipeline.onFaceNotDetected()
         }
     }
@@ -435,9 +429,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     override fun onLandmarkerError(error: String, errorCode: Int) {
         activity?.runOnUiThread {
             Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
-            faceBlendshapesResultAdapter.updateResults(null)
-            faceBlendshapesResultAdapter.notifyDataSetChanged()
-
             faceLivenessPipeline.onError(error, errorCode)
 
         }
@@ -446,9 +437,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     override fun onDetectorEmpty() {
         fragmentCameraBinding.overlay.clear()
         activity?.runOnUiThread {
-            faceBlendshapesResultAdapter.updateResults(null)
-            faceBlendshapesResultAdapter.notifyDataSetChanged()
-
             faceLivenessPipeline.onFaceNotDetected()
         }
     }
@@ -456,9 +444,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     override fun onDetectorError(error: String, errorCode: Int) {
         activity?.runOnUiThread {
             Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
-            faceBlendshapesResultAdapter.updateResults(null)
-            faceBlendshapesResultAdapter.notifyDataSetChanged()
-
             faceLivenessPipeline.onError(error, errorCode)
 
         }
