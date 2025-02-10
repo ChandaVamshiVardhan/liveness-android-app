@@ -41,11 +41,6 @@ class FaceBlendshapesResultAdapter :
         categories = MutableList(2) { null }
         if (faceLandmarkerResult != null && faceLandmarkerResult.faceBlendshapes().isPresent) {
             val faceBlendshapes = faceLandmarkerResult.faceBlendshapes().get()
-//            val sortedCategories = faceBlendshapes[0].sortedByDescending { it.score() }
-//            val min = kotlin.math.min(sortedCategories.size, categories.size)
-//            for (i in 0 until min) {
-//                categories[i] = sortedCategories[i]
-//            }
             calculateSmileProbability(faceBlendshapes[0])
             detectBlinks(faceBlendshapes[0])
             categories[0] = AutoValue_Category(smileProbability, 0 ,"Smile Probability","Smile Probability")

@@ -40,6 +40,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
+
 class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, FaceDetectorHelper.DetectorListener {
     companion object {
         private const val TAG = "Face Landmarker"
@@ -146,6 +147,14 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
         // Create the FaceLandmarkerHelper that will handle the inference
         backgroundExecutor.execute {
+
+
+            faceDetectorHelper = FaceDetectorHelper(
+                context = requireContext(),
+                runningMode = RunningMode.LIVE_STREAM,
+                faceDetectorListener = this
+            )
+
             faceLandmarkerHelper = FaceLandmarkerHelper(
                 context = requireContext(),
                 runningMode = RunningMode.LIVE_STREAM,
@@ -155,12 +164,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 maxNumFaces = viewModel.currentMaxFaces,
                 currentDelegate = viewModel.currentDelegate,
                 faceLandmarkerHelperListener = this
-            )
-
-            faceDetectorHelper = FaceDetectorHelper(
-                context = requireContext(),
-                runningMode = RunningMode.LIVE_STREAM,
-                faceDetectorListener = this
             )
 
             faceLivenessPipeline = FaceLivenessPipeline(
@@ -215,7 +218,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
             overlayView.faceNotDetectedCallback = faceLivenessPipeline::onFaceNotDetected
             overlayView.multipleFaceDetectedCallback = faceLivenessPipeline::onMultipleFacesDetected
-            overlayView.faceDetectedInBoundsCallback = faceLivenessPipeline::onFaceDetectedInBounds
         }
 
     }
@@ -386,8 +388,9 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                     listOf(resultBundle.result),
                     resultBundle.inputImageHeight,
                     resultBundle.inputImageWidth,
+                    resultBundle.inputBitmap,
                     RunningMode.LIVE_STREAM,
-                    viewModel.isShowLandmarks
+                    viewModel.isShowLandmarks,
                 )
                 // Force a redraw
                 fragmentCameraBinding.overlay.invalidate()
@@ -409,6 +412,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                     resultBundle.results,
                     resultBundle.inputImageHeight,
                     resultBundle.inputImageWidth,
+                    resultBundle.inputBitmap,
                     RunningMode.LIVE_STREAM,
                     viewModel.isShowLandmarks
                 )

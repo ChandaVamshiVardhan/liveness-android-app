@@ -1,6 +1,7 @@
 package io.ooru.face.liveness.app
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -19,13 +20,13 @@ import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
+import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
 
 class OverlayView(context: Context?, attrs: AttributeSet?) :
     View(context, attrs) {
 
-    var faceDetectedInBoundsCallback: ((TaskResult) -> Unit)? = null
     var faceLandmarkerHelper: FaceLandmarkerHelper? = null
     var faceDetectorHelper: FaceDetectorHelper? = null
     var faceLivenessPipeline: FaceLivenessPipeline? = null
@@ -40,6 +41,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     private var scaleFactor: Float = 1f
     private var imageWidth: Int = 1
     private var imageHeight: Int = 1
+    private var inputBitmap:Bitmap? = null
 
     var faceNotDetectedCallback: (() -> Unit)? = null
     var multipleFaceDetectedCallback: (() -> Unit)? = null
@@ -54,6 +56,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         pointPaint.reset()
         boundingBoxPaint.reset()
         textPaint.reset()
+        faceLivenessPipeline?.resetPaints()
         invalidate()
         initPaints()
     }
@@ -101,9 +104,34 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         }
 
         if(handleFacePosition(canvas)) {
+
             if (results?.get(0) is TaskResult) {
                 val result = results?.get(0) as TaskResult
-                faceLivenessPipeline?.onFaceDetectedInBounds(result)
+
+                // Use the stored image to crop the bounding box
+                if (faceLivenessPipeline?.requiresDetectedImage() == true) {
+                    inputBitmap?.let {
+                        val croppedImageBytes =
+                            if (faceLivenessPipeline?.requiresDetectedImage() == true) {
+                                val croppedBitmap = cropImageToBoundingBox(it)
+                                // Further processing with croppedBitmap if needed
+                                convertBitmapToBytes(croppedBitmap)
+                            } else {
+                                null
+                            }
+                        faceLivenessPipeline?.onFaceDetectedInBounds(result, croppedImageBytes)
+                    }
+                } else {
+                    try {
+                        if (result is FaceLandmarkerResult) {
+                            faceLivenessPipeline?.onFaceDetectedInBounds(result as FaceLandmarkerResult, null)
+                        } else if (result is FaceDetectorResult) {
+                            faceLivenessPipeline?.onFaceDetectedInBounds(result as FaceDetectorResult, null)
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error processing face detection result: $e", e)
+                    }
+                }
             }
         }
     }
@@ -427,13 +455,15 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         taskResults: List<out TaskResult>,
         imageHeight: Int,
         imageWidth: Int,
+        inputBitmap: Bitmap?,
         runningMode: RunningMode = RunningMode.IMAGE,
         showLandmarks: Boolean = false
-    ) {
+        ) {
         results = taskResults
 
         this.imageHeight = imageHeight
         this.imageWidth = imageWidth
+        this.inputBitmap = inputBitmap
 
         scaleFactor = when (runningMode) {
             RunningMode.IMAGE,
@@ -449,6 +479,22 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         }
         this.showLandmarks = showLandmarks
         invalidate()
+    }
+
+    private fun cropImageToBoundingBox(inputBitmap: Bitmap): Bitmap {
+        val (left, right) = getBoundingBoxLeftAndRight()
+        val (top, bottom) = getBoundingBoxTopAndBottom()
+
+        val width = (right - left).toInt()
+        val height = (bottom - top).toInt()
+
+        return Bitmap.createBitmap(inputBitmap, left.toInt(), top.toInt(), width, height)
+    }
+
+    private fun convertBitmapToBytes(bitmap: Bitmap): ByteArray {
+        val byteArrayOutputStream = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, byteArrayOutputStream)
+        return byteArrayOutputStream.toByteArray()
     }
 
     companion object {
