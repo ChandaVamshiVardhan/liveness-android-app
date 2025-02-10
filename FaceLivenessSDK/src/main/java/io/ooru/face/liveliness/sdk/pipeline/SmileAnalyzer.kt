@@ -25,7 +25,6 @@ class SmileAnalyzer(
     WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
-    THRESHOLD,
     faceNotDetectedCallback = faceNotDetectedCallback,
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
     onErrorCallback = onErrorCallback

@@ -59,4 +59,7 @@ dependencies {
 
     // MediaPipe Library
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
+
+    implementation("com.squareup.okhttp3:okhttp:4.11.0")
+
 }

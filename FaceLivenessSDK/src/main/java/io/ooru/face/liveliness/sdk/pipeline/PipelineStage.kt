@@ -9,6 +9,7 @@ import androidx.camera.core.ImageProxy
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.core.TaskResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
+import io.ooru.face.liveliness.sdk.helper.SpoofDetectionHelper
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
@@ -17,7 +18,6 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                                    val weightage: Double,
                                    private val faceLandmarkerHelper: FaceLandmarkerHelper,
                                    private val faceDetectorHelper: FaceDetectorHelper,
-                                   val threshold : Double = 0.5,
                                    var faceNotDetectedCallback: (() -> Unit)? = null,
                                    var multipleFaceDetectedCallback: (() -> Unit)? = null,
                                    var onErrorCallback: ((error: String, errorCode: Int) -> Unit)? = null,
@@ -26,9 +26,11 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
 ) {
 
     var score: Double = 0.0
+    var threshold : Double = 0.5
     var status: Status = Status.NOT_STARTED
     var errorMessage: String? = null
     var faceResult: FaceResult = FaceResult.UNKNOWN
+    val spoofDetectionHelper: SpoofDetectionHelper = SpoofDetectionHelper()
 
     open fun execute(imageProxy: ImageProxy, cameraFacing: Int, previousStages: List<PipelineStage<TaskResult>>): Status {
         Log.d("PipelineStage", "Executing stage ${previousStages.size} - $this")

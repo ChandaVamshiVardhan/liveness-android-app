@@ -19,14 +19,12 @@ class GlintAnalyzer(
     WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
-    THRESHOLD,
     faceNotDetectedCallback = faceNotDetectedCallback,
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
     onErrorCallback = onErrorCallback,
     requiresDetectedImage =true
 ) {
     companion object {
-        private const val THRESHOLD = 0.5
         private const val WEIGHTAGE = 0.3
     }
 

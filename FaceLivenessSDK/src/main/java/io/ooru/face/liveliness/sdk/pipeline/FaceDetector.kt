@@ -20,12 +20,10 @@ class FaceDetector(
     WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
-    THRESHOLD,
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
     onErrorCallback = onErrorCallback
 ) {
     companion object {
-        private const val THRESHOLD = 0.5
         private const val WEIGHTAGE = 0.2
     }
 
