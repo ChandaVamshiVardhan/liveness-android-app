@@ -25,10 +25,12 @@ class LBPAnalyzer(
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
     onErrorCallback = onErrorCallback,
     requiresDetectedImage =true,
-    errorOnRetryLimit = false
+    errorOnRetryLimit = false,
+    retryCount = RETRY_COUNT
 ) {
     companion object {
         private const val WEIGHTAGE = 0.2
+        private const val RETRY_COUNT = 10
     }
 
     override fun handleFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?, context : Context?) {
@@ -38,9 +40,11 @@ class LBPAnalyzer(
             val baseUrl = context?.getString(R.string.base_url)
             spoofDetectionHelper.detectSpoof(baseUrl, it) { score, threshold ->
                 Log.d(this.javaClass.name, "Score: $score, Threshold: $threshold")
-                this.score = score
                 this.threshold = threshold
-                if (score >= threshold) {
+                if (score > this.score) {
+                    this.score = score
+                }
+                if (score > threshold) {
                      status = Status.SUCCESS
                 }
             }
