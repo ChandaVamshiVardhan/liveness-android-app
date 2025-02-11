@@ -74,18 +74,18 @@ class FaceLivenessPipeline(
                 throw Exception(it.errorMessage)
             }
             if(it.status == Status.SUCCESS) {
-                score += it.weightage * it.score
+                score += it.score()
             }
             it.calculateResult()
         }
         // If any stage result is unknown, return Unknown
-        if(stages.any { stage -> stage.faceResult == FaceResult.UNKNOWN }) {
+        if(stages.any { stage -> stage.results.any{ it.faceResult == FaceResult.UNKNOWN} }) {
             Log.d("FaceLivenessPipeline", "Unknown result in stages")
             return FaceResult.UNKNOWN
         }
 
         // Check if more than half stages detected fake face
-        if(stages.filter { stage -> stage.faceResult == FaceResult.FAKE }.count() > Math.round(stages.size / 2f)) {
+        if(stages.flatMap { stage -> stage.results.filter { it.faceResult == FaceResult.FAKE } }.count() > Math.round(stages.size / 2f)) {
             Log.d("FaceLivenessPipeline", "More than half stages detected fake face")
             return  FaceResult.FAKE
         }

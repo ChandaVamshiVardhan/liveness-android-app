@@ -29,15 +29,15 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
 
 ) {
 
-    var score: Double = 0.0
-    var threshold : Double = 0.5
-    var status: Status = Status.NOT_STARTED
-    var errorMessage: String? = null
-    var faceResult: FaceResult = FaceResult.UNKNOWN
+    private val algorithms: MutableList<FaceLivenessAlgorithm<in T>> = mutableListOf()
+    private val stageResultPaint = Paint()
+
+    val results:List<FaceLivenessResult> = mutableListOf()
     val spoofDetectionHelper: SpoofDetectionHelper = SpoofDetectionHelper()
 
-    val stageResultPaint = Paint()
-    var currentRetryIndex: Int = 0
+    var status: Status = Status.NOT_STARTED
+    var errorMessage: String? = null
+
 
     init {
         stageResultPaint.apply {
@@ -45,12 +45,16 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
             textSize = 50f
             textAlign = Paint.Align.LEFT
         }
+
+        algorithms. addAll(initAlgorithms())
     }
+
+    abstract fun initAlgorithms(): List<FaceLivenessAlgorithm<in T>>
 
     open fun execute(imageProxy: ImageProxy, cameraFacing: Int, previousStages: List<PipelineStage<TaskResult>>): Status {
         Log.d("PipelineStage", "Executing stage ${previousStages.size} - $this")
         if(status == Status.SUCCESS || status == Status.ERROR) {
-            Log.d("PipelineStage", "Stage already completed with status $status and result $faceResult")
+            Log.d("PipelineStage", "Stage already completed with status $status")
             return status
         }
         try {
@@ -93,14 +97,6 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         return "${this.javaClass.simpleName}(detectionType=$detectionType, weightage=$weightage, threshold=$threshold, score=$score, status=$status, errorMessage=$errorMessage, faceResult=$faceResult)"
     }
 
-    fun calculateResult() {
-        if(score > threshold) {
-            faceResult = FaceResult.GENUINE
-        } else {
-            faceResult = FaceResult.FAKE
-        }
-    }
-
     fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null,  context : Context?=null) {
         handleFaceDetectedInBounds(taskResult, imageBytes, canvas, context)
         if(status == Status.IN_PROGRESS) {
@@ -116,12 +112,12 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         }
     }
 
-    abstract fun handleFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null,  context : Context?=null)
-
     fun showDebuggingAnnotations(canvas: Canvas, lastY : Float = 0F): Float {
-        var currentY = lastY + 50f
+        var currentY = lastY
+
         canvas.let {
             // Draw stage name
+            currentY = currentY + 50f
             it.drawText(this.javaClass.simpleName, 10f, lastY + 50f, stageResultPaint)
 
             if(status == Status.SUCCESS) {
@@ -151,4 +147,15 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         //clear paints for this stage
         stageResultPaint.reset()
     }
+
+    fun score(): Double {
+        // Check the results count is same as the number of algorithms
+        if (results.size != algorithms.size) {
+            throw IllegalStateException("Results count is not same as the number of algorithms")
+        }
+        // Calculate the score by multiplying the score of each algorithm with its weightage and summing them up
+        return results.mapIndexed { index, result -> result.score * algorithms[index].weightage }
+            .sum()
+    }
+
 }

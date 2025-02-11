@@ -27,20 +27,28 @@ class FaceDetector(
         private const val WEIGHTAGE = 0.2
     }
 
-    override fun handleFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
-        Log.d(this.javaClass.name, "Processing detected face")
-        //Set the score based on the detection result
-        score =
-            taskResult.detections()
-                ?.firstOrNull()?.categories()?.get(0)?.score()?.toDouble().also { score ->
-                if (score == null) {
-                    status = Status.ERROR
-                    errorMessage = "Face detection score not found"
-                    return
-                }
-            } ?: 0.0
-        Log.d("FaceDetection", "Face detection score: $score" )
-        status = Status.SUCCESS
+    override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
+        class FaceDetectorAlgorithim:FaceLivenessAlgorithm<FaceDetectorResult>(this.javaClass.simpleName, WEIGHTAGE) {
+            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?): List<FaceLivenessResult> {
+                val result = FaceLivenessResult(this@FaceDetectorAlgorithim)
+                Log.d(this.name, "Processing detected face")
+                //Set the score based on the detection result
+                result.score =
+                    taskResult.detections()
+                        ?.firstOrNull()?.categories()?.get(0)?.score()?.toDouble().also { score ->
+                            if (score == null) {
+                                status = Status.ERROR
+                                errorMessage = "Face detection score not found"
+                                return listOf()
+                            }
+                        } ?: 0.0
+                Log.d("FaceDetection", "Face detection score: $result.score" )
+                status = Status.SUCCESS
+
+                return listOf(result)
+            }
+        }
+        return listOf(FaceDetectorAlgorithim())
     }
 
 }

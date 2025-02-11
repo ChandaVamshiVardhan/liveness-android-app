@@ -33,21 +33,30 @@ class LBPAnalyzer(
         private const val RETRY_COUNT = 10
     }
 
-    override fun handleFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?, context : Context?) {
-        Log.d(this.javaClass.name, "Processing detected face")
+    override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
+        class LBPAnalyzerAlgorithim:FaceLivenessAlgorithm<FaceDetectorResult>(this.javaClass.simpleName,
+            WEIGHTAGE
+        ) {
+            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?): List<FaceLivenessResult> {
+                val result = FaceLivenessResult(this@LBPAnalyzerAlgorithim)
+                Log.d(this.name, "Processing detected face")
 
-        imageBytes?.let {
-            val baseUrl = context?.getString(R.string.base_url)
-            spoofDetectionHelper.detectSpoof(baseUrl, it) { score, threshold ->
-                Log.d(this.javaClass.name, "Score: $score, Threshold: $threshold")
-                this.threshold = threshold
-                if (score > this.score) {
-                    this.score = score
+                imageBytes?.let {
+                    val baseUrl = context?.getString(R.string.base_url)
+                    spoofDetectionHelper.detectSpoof(baseUrl, it) { score, threshold ->
+                        Log.d(this.javaClass.name, "Score: $score, Threshold: $threshold")
+                        result.threshold = threshold
+                        if (score > result.score) {
+                            result.score = score
+                        }
+                        if (score > threshold) {
+                            status = Status.SUCCESS
+                        }
+                    }
                 }
-                if (score > threshold) {
-                     status = Status.SUCCESS
-                }
+                return listOf(result)
             }
         }
+        return listOf(LBPAnalyzerAlgorithim())
     }
 }

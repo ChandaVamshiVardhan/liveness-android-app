@@ -1,7 +1,9 @@
 package io.ooru.face.liveness.app
 
+import android.app.Dialog
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -9,6 +11,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
+import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
@@ -136,6 +139,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                     } else {
                         null
                     }
+
                 faceLivenessPipeline?.onFaceDetectedInBounds(
                     result,
                     croppedImageBytes,

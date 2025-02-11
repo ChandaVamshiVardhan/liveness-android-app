@@ -29,8 +29,18 @@ class GlintAnalyzer(
         private const val WEIGHTAGE = 0.3
     }
 
-    override fun handleFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
-        Log.d(this.javaClass.name, "Processing detected face")
+    override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
+        class GlintAnalyzerAlgorithim:FaceLivenessAlgorithm<FaceDetectorResult>(this.javaClass.simpleName,
+            WEIGHTAGE
+        ) {
+            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?): List<FaceLivenessResult> {
+                val result = FaceLivenessResult(this@GlintAnalyzerAlgorithim)
+                Log.d(this.name, "Processing detected face")
+
+                return listOf(result)
+            }
+        }
+        return listOf(GlintAnalyzerAlgorithim())
     }
 
 }
