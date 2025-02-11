@@ -27,7 +27,8 @@ class SmileAnalyzer(
     faceDetectorHelper,
     faceNotDetectedCallback = faceNotDetectedCallback,
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
-    onErrorCallback = onErrorCallback
+    onErrorCallback = onErrorCallback,
+    errorOnRetryLimit = false
 ) {
     companion object {
         private const val THRESHOLD = 0.5

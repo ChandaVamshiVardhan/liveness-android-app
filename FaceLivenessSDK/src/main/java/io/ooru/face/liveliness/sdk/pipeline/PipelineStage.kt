@@ -24,7 +24,8 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                                    val multipleFaceDetectedCallback: (() -> Unit)? = null,
                                    val onErrorCallback: ((errorCode: Int, error: String) -> Unit)? = null,
                                    val requiresDetectedImage:Boolean = false,
-                                   val retryCount : Int = 50
+                                   val retryCount : Int = 50,
+                                   val errorOnRetryLimit: Boolean = true
 
 ) {
 
@@ -104,9 +105,13 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         handleFaceDetectedInBounds(taskResult, imageBytes, canvas, context)
         if(status == Status.IN_PROGRESS) {
             currentRetryIndex++
-            if(currentRetryIndex >= retryCount) {
-                status = Status.ERROR
-                errorMessage = "Waiting time limit reached"
+            if(currentRetryIndex >= retryCount ) {
+                if(errorOnRetryLimit) {
+                    status = Status.ERROR
+                    errorMessage = "Waiting time limit reached"
+                } else {
+                    status = Status.SUCCESS
+                }
             }
         }
     }

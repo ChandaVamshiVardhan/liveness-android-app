@@ -165,8 +165,9 @@ class FaceLivenessPipeline(
                 Log.d("FaceLivenessPipeline", "Pipeline ended")
             }
         } else if(stages[currentStageIndex].status == Status.ERROR) {
-            Log.d("FaceLivenessPipeline", "Pipeline ended")
-            throw Exception(stages[currentStageIndex].errorMessage)
+            if(stages[currentStageIndex].errorOnRetryLimit) {
+                throw Exception(stages[currentStageIndex].errorMessage)
+            }
         }
     }
 

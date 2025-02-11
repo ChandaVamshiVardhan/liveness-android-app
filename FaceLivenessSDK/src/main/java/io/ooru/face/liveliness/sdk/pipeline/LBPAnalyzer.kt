@@ -8,6 +8,7 @@ import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
 import io.ooru.face.liveliness.sdk.R
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
+import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
 class LBPAnalyzer(
     faceLandmarkerHelper: FaceLandmarkerHelper,
@@ -23,7 +24,8 @@ class LBPAnalyzer(
     faceNotDetectedCallback = faceNotDetectedCallback,
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
     onErrorCallback = onErrorCallback,
-    requiresDetectedImage =true
+    requiresDetectedImage =true,
+    errorOnRetryLimit = false
 ) {
     companion object {
         private const val WEIGHTAGE = 0.2
@@ -38,6 +40,9 @@ class LBPAnalyzer(
                 Log.d(this.javaClass.name, "Score: $score, Threshold: $threshold")
                 this.score = score
                 this.threshold = threshold
+                if (score >= threshold) {
+                     status = Status.SUCCESS
+                }
             }
         }
     }
