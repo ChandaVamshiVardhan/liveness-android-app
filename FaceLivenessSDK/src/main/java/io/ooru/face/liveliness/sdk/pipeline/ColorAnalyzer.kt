@@ -13,7 +13,7 @@ class ColorAnalyzer(
     faceDetectorHelper: FaceDetectorHelper,
     faceNotDetectedCallback: (() -> Unit)?,
     multipleFaceDetectedCallback: (() -> Unit)?,
-    onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
+    onErrorCallback : ((errorCode: Int, error: String) -> Unit)?
 ) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.KEYPOINTS_BASED,
     WEIGHTAGE,
@@ -28,7 +28,7 @@ class ColorAnalyzer(
         private const val WEIGHTAGE = 0.15
     }
 
-    override fun onFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
+    override fun handleFaceDetectedInBounds(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?) {
         Log.d(this.javaClass.name, "Processing detected face")
     }
 

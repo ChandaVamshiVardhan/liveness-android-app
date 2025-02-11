@@ -214,6 +214,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
             overlayView.faceNotDetectedCallback = faceLivenessPipeline::onFaceNotDetected
             overlayView.multipleFaceDetectedCallback = faceLivenessPipeline::onMultipleFacesDetected
+            overlayView.onErrorCallback = faceLivenessPipeline::onError
         }
 
     }
@@ -254,7 +255,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         }
     }
 
-    private fun handleErrorOccurred(error: String, errorCode: Int) {
+    private fun handleErrorOccurred(errorCode: Int, error: String) {
         faceLivenessPipeline.setEnded()
         activity?.runOnUiThread {
             //Show alert saying multiple faces detected
@@ -428,13 +429,12 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     override fun onLandmarkerError(error: String, errorCode: Int) {
         activity?.runOnUiThread {
             Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
-            faceLivenessPipeline.onError(error, errorCode)
+            faceLivenessPipeline.onError(errorCode, error)
 
         }
     }
 
     override fun onDetectorEmpty() {
-        fragmentCameraBinding.overlay.clear()
         activity?.runOnUiThread {
             faceLivenessPipeline.onFaceNotDetected()
         }
@@ -443,7 +443,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     override fun onDetectorError(error: String, errorCode: Int) {
         activity?.runOnUiThread {
             Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
-            faceLivenessPipeline.onError(error, errorCode)
+            faceLivenessPipeline.onError(errorCode, error)
 
         }
     }

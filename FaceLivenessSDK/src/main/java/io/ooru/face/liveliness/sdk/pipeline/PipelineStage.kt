@@ -20,10 +20,11 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                                    val weightage: Double,
                                    private val faceLandmarkerHelper: FaceLandmarkerHelper,
                                    private val faceDetectorHelper: FaceDetectorHelper,
-                                   var faceNotDetectedCallback: (() -> Unit)? = null,
-                                   var multipleFaceDetectedCallback: (() -> Unit)? = null,
-                                   var onErrorCallback: ((error: String, errorCode: Int) -> Unit)? = null,
-                                   var requiresDetectedImage:Boolean = false
+                                   val faceNotDetectedCallback: (() -> Unit)? = null,
+                                   val multipleFaceDetectedCallback: (() -> Unit)? = null,
+                                   val onErrorCallback: ((errorCode: Int, error: String) -> Unit)? = null,
+                                   val requiresDetectedImage:Boolean = false,
+                                   val retryCount : Int = 50
 
 ) {
 
@@ -35,6 +36,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     val spoofDetectionHelper: SpoofDetectionHelper = SpoofDetectionHelper()
 
     val stageResultPaint = Paint()
+    var currentRetryIndex: Int = 0
 
     init {
         stageResultPaint.apply {
@@ -98,7 +100,18 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         }
     }
 
-    abstract fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null,  context : Context?=null)
+    fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null,  context : Context?=null) {
+        handleFaceDetectedInBounds(taskResult, imageBytes, canvas, context)
+        if(status == Status.IN_PROGRESS) {
+            currentRetryIndex++
+            if(currentRetryIndex >= retryCount) {
+                status = Status.ERROR
+                errorMessage = "Waiting time limit reached"
+            }
+        }
+    }
+
+    abstract fun handleFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null,  context : Context?=null)
 
     fun showDebuggingAnnotations(canvas: Canvas, lastY : Float = 0F): Float {
         var currentY = lastY + 50f

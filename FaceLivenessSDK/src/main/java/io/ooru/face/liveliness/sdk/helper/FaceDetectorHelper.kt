@@ -29,6 +29,7 @@ import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetector
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
+import io.ooru.face.liveliness.sdk.pipeline.constants.ErrorCodes
 import java.util.Collections
 
 class FaceDetectorHelper(
@@ -249,8 +250,8 @@ class FaceDetectorHelper(
         const val DELEGATE_CPU = 0
         const val DELEGATE_GPU = 1
         const val THRESHOLD_DEFAULT = 0.5F
-        const val OTHER_ERROR = 0
-        const val GPU_ERROR = 1
+        const val OTHER_ERROR = ErrorCodes.FACE_DETECTOR_OTHER_ERROR
+        const val GPU_ERROR = ErrorCodes.FACE_DETECTOR_GPU_ERROR
 
         const val TAG = "FaceDetectorHelper"
     }

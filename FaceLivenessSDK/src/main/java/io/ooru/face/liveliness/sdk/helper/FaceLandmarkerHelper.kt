@@ -29,6 +29,7 @@ import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
+import io.ooru.face.liveliness.sdk.pipeline.constants.ErrorCodes
 import java.util.Collections
 
 class FaceLandmarkerHelper(
@@ -246,8 +247,8 @@ class FaceLandmarkerHelper(
         const val DEFAULT_FACE_TRACKING_CONFIDENCE = 0.5F
         const val DEFAULT_FACE_PRESENCE_CONFIDENCE = 0.5F
         const val DEFAULT_NUM_FACES = 1
-        const val OTHER_ERROR = 0
-        const val GPU_ERROR = 1
+        const val OTHER_ERROR = ErrorCodes.LANDMARKER_OTHER_ERROR
+        const val GPU_ERROR = ErrorCodes.LANDMARKER_GPU_ERROR
     }
 
     data class ResultBundle(

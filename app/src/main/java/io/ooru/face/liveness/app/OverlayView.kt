@@ -20,6 +20,7 @@ import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
+import io.ooru.face.liveliness.sdk.pipeline.constants.ErrorCodes
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
@@ -45,6 +46,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
     var faceNotDetectedCallback: (() -> Unit)? = null
     var multipleFaceDetectedCallback: (() -> Unit)? = null
+    var onErrorCallback: ((Int, String) -> Unit)? = null
 
     init {
         initPaints()
@@ -108,42 +110,57 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
             if (results?.get(0) is TaskResult) {
                 val result = results?.get(0) as TaskResult
 
-                // Use the stored image to crop the bounding box
-                if (faceLivenessPipeline?.requiresDetectedImage() == true) {
-                    inputBitmap?.let {
-                        val croppedImageBytes =
-                            if (faceLivenessPipeline?.requiresDetectedImage() == true) {
-                                val croppedBitmap = cropImageToBoundingBox(it)
-                                // Further processing with croppedBitmap if needed
-                                convertBitmapToBytes(croppedBitmap)
-                            } else {
-                                null
-                            }
-                        faceLivenessPipeline?.onFaceDetectedInBounds(result, croppedImageBytes, canvas, context, showDebuggingAnnotations)
-                    }
-                } else {
-                    try {
-                        if (result is FaceLandmarkerResult) {
-                            faceLivenessPipeline?.onFaceDetectedInBounds(
-                                result as FaceLandmarkerResult,
-                                null,
-                                canvas,
-                                context,
-                                showDebuggingAnnotations
-                            )
-                        } else if (result is FaceDetectorResult) {
-                            faceLivenessPipeline?.onFaceDetectedInBounds(
-                                result as FaceDetectorResult,
-                                null,
-                                canvas,
-                                context,
-                                showDebuggingAnnotations
-                            )
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error processing face detection result: $e", e)
-                    }
+                try {
+                    // Use the stored image to crop the bounding box
+                    handleOnFaceDetected(result, canvas)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error processing face detection result: $e", e)
+                    onErrorCallback?.invoke(ErrorCodes.SPOOF_DETECTOR_ERROR, e.message ?: "Error processing face detection result: $e")
                 }
+
+            }
+        }
+    }
+
+    private fun handleOnFaceDetected(
+        result: TaskResult,
+        canvas: Canvas
+    ) {
+        if (faceLivenessPipeline?.requiresDetectedImage() == true) {
+            inputBitmap?.let {
+                val croppedImageBytes =
+                    if (faceLivenessPipeline?.requiresDetectedImage() == true) {
+                        val croppedBitmap = cropImageToBoundingBox(it)
+                        // Further processing with croppedBitmap if needed
+                        convertBitmapToBytes(croppedBitmap)
+                    } else {
+                        null
+                    }
+                faceLivenessPipeline?.onFaceDetectedInBounds(
+                    result,
+                    croppedImageBytes,
+                    canvas,
+                    context,
+                    showDebuggingAnnotations
+                )
+            }
+        } else {
+            if (result is FaceLandmarkerResult) {
+                faceLivenessPipeline?.onFaceDetectedInBounds(
+                    result as FaceLandmarkerResult,
+                    null,
+                    canvas,
+                    context,
+                    showDebuggingAnnotations
+                )
+            } else if (result is FaceDetectorResult) {
+                faceLivenessPipeline?.onFaceDetectedInBounds(
+                    result as FaceDetectorResult,
+                    null,
+                    canvas,
+                    context,
+                    showDebuggingAnnotations
+                )
             }
         }
     }

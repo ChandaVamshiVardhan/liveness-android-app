@@ -19,7 +19,7 @@ class SmileAnalyzer(
     faceDetectorHelper: FaceDetectorHelper,
     faceNotDetectedCallback: (() -> Unit)?,
     multipleFaceDetectedCallback: (() -> Unit)?,
-    onErrorCallback : ((error: String, errorCode: Int) -> Unit)?
+    onErrorCallback : ((errorCode: Int, error: String) -> Unit)?
 ) : PipelineStage<FaceLandmarkerResult>(
     FaceDetectionType.LANDMARKS_BASED,
     WEIGHTAGE,
@@ -59,7 +59,7 @@ class SmileAnalyzer(
     }
 
 
-    override fun onFaceDetectedInBounds(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, context : Context?) {
+    override fun handleFaceDetectedInBounds(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, context : Context?) {
         Log.d(this.javaClass.name, "Processing detected face")
         //Set the score based on
         score = getSmileScore(taskResult)?.toDouble().also { score ->

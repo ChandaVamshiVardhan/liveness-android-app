@@ -107,6 +107,8 @@ class FaceLivenessPipeline(
             stages[currentStageIndex].errorMessage = "Face not detected"
             stages[currentStageIndex].faceNotDetectedCallback?.invoke()
         }
+        currentStageIndex++
+        isEnded = true
     }
 
     fun onMultipleFacesDetected() {
@@ -116,15 +118,19 @@ class FaceLivenessPipeline(
             stages[currentStageIndex].errorMessage = "Multiple face detected"
             stages[currentStageIndex].multipleFaceDetectedCallback?.invoke()
         }
+        currentStageIndex++
+        isEnded = true
     }
 
-    fun onError(error: String, errorCode: Int) {
+    fun onError(errorCode: Int, error: String) {
         if(isEnded) return
         stages[currentStageIndex].onErrorCallback?. let {
             stages[currentStageIndex].status = Status.ERROR
             stages[currentStageIndex].errorMessage = error
-            stages[currentStageIndex].onErrorCallback?.invoke(error, errorCode)
+            stages[currentStageIndex].onErrorCallback?.invoke(errorCode, error)
         }
+        currentStageIndex++
+        isEnded = true
     }
 
     fun onFaceDetectedInBounds(
@@ -158,6 +164,9 @@ class FaceLivenessPipeline(
                 isEnded = true
                 Log.d("FaceLivenessPipeline", "Pipeline ended")
             }
+        } else if(stages[currentStageIndex].status == Status.ERROR) {
+            Log.d("FaceLivenessPipeline", "Pipeline ended")
+            throw Exception(stages[currentStageIndex].errorMessage)
         }
     }
 
