@@ -67,7 +67,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
     /** Blocking ML operations are performed using this executor */
     private lateinit var backgroundExecutor: ExecutorService
-    private var isLandmarksNeeded = false
 
     private var lastProcessedTime = 0L
 
@@ -387,7 +386,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                     resultBundle.inputImageWidth,
                     resultBundle.inputBitmap,
                     RunningMode.LIVE_STREAM,
-                    viewModel.isShowLandmarks,
+                    viewModel.isShowDebuggingAnnotations,
                 )
                 // Force a redraw
                 fragmentCameraBinding.overlay.invalidate()
@@ -411,7 +410,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                     resultBundle.inputImageWidth,
                     resultBundle.inputBitmap,
                     RunningMode.LIVE_STREAM,
-                    viewModel.isShowLandmarks
+                    viewModel.isShowDebuggingAnnotations
                 )
                 // Force a redraw
                 fragmentCameraBinding.overlay.invalidate()

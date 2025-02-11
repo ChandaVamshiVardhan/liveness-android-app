@@ -23,7 +23,7 @@ import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
  */
 class MainViewModel : ViewModel() {
 
-    private var _showLandmarks: Boolean = false
+    private var _showDebuggingAnnotations: Boolean = true
 
     private var _desiredFPS: Int = DEFAULT_FPS
 
@@ -48,7 +48,7 @@ class MainViewModel : ViewModel() {
             _minFacePresenceConfidence
     val currentMaxFaces: Int get() = _maxFaces
 
-    val isShowLandmarks: Boolean get() = _showLandmarks
+    val isShowDebuggingAnnotations: Boolean get() = _showDebuggingAnnotations
 
     val desiredFPS: Int get() = _desiredFPS
 
@@ -70,7 +70,7 @@ class MainViewModel : ViewModel() {
         _maxFaces = maxResults
     }
     fun setShowLandmarks(show: Boolean) {
-        _showLandmarks = show
+        _showDebuggingAnnotations = show
     }
 
     fun setDesiredFPS(fps: Int) {

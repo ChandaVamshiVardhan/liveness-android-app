@@ -127,7 +127,13 @@ class FaceLivenessPipeline(
         }
     }
 
-    fun onFaceDetectedInBounds(taskResult: TaskResult, imageBytes: ByteArray?,canvas: Canvas? = null, context: Context? = null) {
+    fun onFaceDetectedInBounds(
+        taskResult: TaskResult,
+        imageBytes: ByteArray?,
+        canvas: Canvas? = null,
+        context: Context? = null,
+        showDebuggingAnnotations: Boolean = false
+    ) {
         if(isEnded) return
         if(stages[currentStageIndex].detectionType == FaceDetectionType.LANDMARKS_BASED) {
             if(taskResult is FaceLandmarkerResult) {
@@ -136,6 +142,13 @@ class FaceLivenessPipeline(
         } else {
             if(taskResult is FaceDetectorResult) {
                 stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceDetectorResult, imageBytes, canvas, context)
+            }
+        }
+
+        if(showDebuggingAnnotations && canvas != null) {
+            var lastY = 0F
+            for (i in 0 until currentStageIndex) {
+                lastY = stages[i].showDebuggingAnnotations(canvas, lastY)
             }
         }
 

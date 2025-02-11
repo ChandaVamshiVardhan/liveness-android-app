@@ -31,7 +31,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     var faceDetectorHelper: FaceDetectorHelper? = null
     var faceLivenessPipeline: FaceLivenessPipeline? = null
 
-    private var showLandmarks: Boolean = false
+    private var showDebuggingAnnotations: Boolean = false
     private var results: List<TaskResult>? = null
     private var linePaint = Paint()
     private var pointPaint = Paint()
@@ -119,14 +119,26 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                             } else {
                                 null
                             }
-                        faceLivenessPipeline?.onFaceDetectedInBounds(result, croppedImageBytes, canvas, context)
+                        faceLivenessPipeline?.onFaceDetectedInBounds(result, croppedImageBytes, canvas, context, showDebuggingAnnotations)
                     }
                 } else {
                     try {
                         if (result is FaceLandmarkerResult) {
-                            faceLivenessPipeline?.onFaceDetectedInBounds(result as FaceLandmarkerResult, null, canvas, context)
+                            faceLivenessPipeline?.onFaceDetectedInBounds(
+                                result as FaceLandmarkerResult,
+                                null,
+                                canvas,
+                                context,
+                                showDebuggingAnnotations
+                            )
                         } else if (result is FaceDetectorResult) {
-                            faceLivenessPipeline?.onFaceDetectedInBounds(result as FaceDetectorResult, null, canvas, context)
+                            faceLivenessPipeline?.onFaceDetectedInBounds(
+                                result as FaceDetectorResult,
+                                null,
+                                canvas,
+                                context,
+                                showDebuggingAnnotations
+                            )
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Error processing face detection result: $e", e)
@@ -167,7 +179,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
             val keyPoints = it.detections().get(0).keypoints().get()
             val faceRect = findFaceDetectionBoundingBox(keyPoints, offsetX, offsetY)
 
-            if (showLandmarks) {
+            if (showDebuggingAnnotations) {
                 // Iterate through each detected face
                 it.detections().forEach { detection ->
                     // Draw all keypoints for the current face
@@ -196,7 +208,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
             // Iterate through each detected face
             faceLandmarkerResult.faceLandmarks().forEach { faceLandmarks ->
-                if (showLandmarks) {
+                if (showDebuggingAnnotations) {
                     // Draw all landmarks for the current face
                     drawFaceLandmarks(canvas, faceLandmarks, offsetX, offsetY)
                     // Draw all connectors for the current face
@@ -457,7 +469,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         imageWidth: Int,
         inputBitmap: Bitmap?,
         runningMode: RunningMode = RunningMode.IMAGE,
-        showLandmarks: Boolean = false
+        showDebuggingAnnotations: Boolean = false
         ) {
         results = taskResults
 
@@ -477,7 +489,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                 max(width * 1f / imageWidth, height * 1f / imageHeight)
             }
         }
-        this.showLandmarks = showLandmarks
+        this.showDebuggingAnnotations = showDebuggingAnnotations
         invalidate()
     }
 

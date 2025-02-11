@@ -3,6 +3,8 @@ package io.ooru.face.liveliness.sdk.pipeline
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.util.Log
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageProxy
@@ -31,6 +33,16 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     var errorMessage: String? = null
     var faceResult: FaceResult = FaceResult.UNKNOWN
     val spoofDetectionHelper: SpoofDetectionHelper = SpoofDetectionHelper()
+
+    val stageResultPaint = Paint()
+
+    init {
+        stageResultPaint.apply {
+            color = Color.RED
+            textSize = 50f
+            textAlign = Paint.Align.LEFT
+        }
+    }
 
     open fun execute(imageProxy: ImageProxy, cameraFacing: Int, previousStages: List<PipelineStage<TaskResult>>): Status {
         Log.d("PipelineStage", "Executing stage ${previousStages.size} - $this")
@@ -87,7 +99,35 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     }
 
     abstract fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null,  context : Context?=null)
+
+    fun showDebuggingAnnotations(canvas: Canvas, lastY : Float = 0F): Float {
+        var currentY = lastY + 50f
+        canvas.let {
+            // Draw stage name
+            it.drawText(this.javaClass.simpleName, 10f, lastY + 50f, stageResultPaint)
+
+            if(status == Status.SUCCESS) {
+                // Draw score and result
+                val result = if (score > threshold) "Real" else "Fake"
+
+                currentY = currentY + 50f
+                it.drawText("Score: $score", 10f, currentY, stageResultPaint)
+                currentY = currentY + 50f
+                it.drawText("Result: $result", 10f, currentY, stageResultPaint)
+            } else if (status == Status.ERROR) {
+                // Draw error message
+                currentY = currentY + 50f
+                it.drawText("Error: $errorMessage", 10f, lastY + currentY, stageResultPaint)
+            } else {
+                // Draw status
+                currentY = currentY + 50f
+                it.drawText("Status: $status", 10f, lastY + currentY, stageResultPaint)
+            }
+        }
+        return currentY
+    }
     open fun clearPaints() {
         //clear paints for this stage
+        stageResultPaint.reset()
     }
 }
