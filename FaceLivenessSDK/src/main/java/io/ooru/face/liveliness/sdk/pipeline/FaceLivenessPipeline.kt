@@ -147,7 +147,7 @@ class FaceLivenessPipeline(
 
         if(showDebuggingAnnotations && canvas != null) {
             var lastY = 0F
-            for (i in 0 until currentStageIndex) {
+            for (i in 0 until  currentStageIndex + 1) {
                 lastY = stages[i].showDebuggingAnnotations(canvas, lastY)
             }
         }

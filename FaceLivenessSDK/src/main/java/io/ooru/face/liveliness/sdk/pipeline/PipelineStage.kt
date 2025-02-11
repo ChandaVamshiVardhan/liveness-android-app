@@ -111,17 +111,20 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                 val result = if (score > threshold) "Real" else "Fake"
 
                 currentY = currentY + 50f
-                it.drawText("Score: $score", 10f, currentY, stageResultPaint)
+                it.drawText("Score: $score", 20f, currentY, stageResultPaint)
                 currentY = currentY + 50f
-                it.drawText("Result: $result", 10f, currentY, stageResultPaint)
+                it.drawText("Result: $result", 20f, currentY, stageResultPaint)
             } else if (status == Status.ERROR) {
                 // Draw error message
                 currentY = currentY + 50f
-                it.drawText("Error: $errorMessage", 10f, lastY + currentY, stageResultPaint)
+                it.drawText("Error: $errorMessage", 20f, currentY, stageResultPaint)
             } else {
                 // Draw status
                 currentY = currentY + 50f
-                it.drawText("Status: $status", 10f, lastY + currentY, stageResultPaint)
+                it.drawText("Status: $status", 20f, currentY, stageResultPaint)
+                currentY = currentY + 50f
+                it.drawText("Score: $score", 20f, currentY, stageResultPaint)
+
             }
         }
         return currentY
