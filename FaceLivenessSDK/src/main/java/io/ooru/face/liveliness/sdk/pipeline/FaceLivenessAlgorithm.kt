@@ -8,5 +8,5 @@ abstract class FaceLivenessAlgorithm<T>(
     val weightage: Double,
 ) {
     var currentRetryIndex: Int = 0
-    abstract fun process(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, context : Context?=null): List<FaceLivenessResult>
+    abstract fun process(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, context : Context?=null, resultsConsumer: (List<FaceLivenessResult>) -> Unit)
 }

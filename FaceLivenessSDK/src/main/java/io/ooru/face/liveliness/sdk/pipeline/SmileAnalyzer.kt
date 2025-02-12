@@ -63,30 +63,29 @@ class SmileAnalyzer(
         class SmileAnalyzerAlgorithim:FaceLivenessAlgorithm<FaceLandmarkerResult>(this.javaClass.simpleName,
             WEIGHTAGE
         ) {
-            override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, context : Context?): List<FaceLivenessResult> {
+            override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
                 val result = FaceLivenessResult(this.name)
                 Log.d(this.name, "Processing detected face")
                 //Set the score based on
                 result.score = getSmileScore(taskResult)?.toDouble().also { score ->
                     if (score == null) {
-                        status = Status.ERROR
-                        errorMessage = "Smile score not found"
-                        return listOf()
+                        result.status = Status.ERROR
+                        result.errorMessage = "Smile score not found"
                     }
                 } ?: 0.0
                 Log.d("SmileDetection", "Smile score: $result.score" )
                 if(result.score > THRESHOLD) {
-                    status = Status.SUCCESS
+                    result.status = Status.SUCCESS
                     //Show a toast saying "Smile Detected"
                     Toast.makeText(context, "Smile Detected", Toast.LENGTH_SHORT).show()
                     //Clear the "Smile Please" text on the canvas if smile score is above threshold
                 } else {
-                    status = Status.IN_PROGRESS
+                    result.status = Status.IN_PROGRESS
                     //Show "Smile Please" text on the canvas if smile score is below threshold
                     canvas?.drawText("Smile Please", canvas.width / 2.0f, canvas.height / 2.0f, smilePleaseText)
                 }
 
-                return listOf(result)
+                return resultsConsumer(listOf(result))
             }
         }
         return listOf(SmileAnalyzerAlgorithim())
