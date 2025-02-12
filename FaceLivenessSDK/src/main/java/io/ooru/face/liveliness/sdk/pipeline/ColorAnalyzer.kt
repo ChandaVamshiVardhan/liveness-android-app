@@ -54,13 +54,13 @@ class ColorAnalyzer(
                     imageBytes?.let {
 
                         val baseUrl = context?.getString(R.string.base_url)
-                        spoofDetectionHelper.detectSpoof(baseUrl, it) { score, threshold ->
-                            Log.d(this.javaClass.name + "-" + color.javaClass.simpleName, "Score: $score, Threshold: $threshold")
-                            result.threshold = threshold
-                            if (score > result.score) {
-                                result.score = score
+                        spoofDetectionHelper.detectSpoof(baseUrl, it) { apiResult ->
+                            Log.d(this.javaClass.name + "-" + color.javaClass.simpleName, "Score: ${apiResult.score}), Threshold: ${apiResult.threshold}")
+                            result.threshold = apiResult.threshold
+                            if (apiResult.score > result.score) {
+                                result.score = apiResult.score
                             }
-                            if (score > threshold) {
+                            if (apiResult.score > apiResult.threshold) {
                                 result.status = Status.SUCCESS
                             }
                             resultsConsumer(listOf(result))

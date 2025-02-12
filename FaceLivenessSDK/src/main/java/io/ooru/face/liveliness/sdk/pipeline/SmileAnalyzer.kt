@@ -73,7 +73,7 @@ class SmileAnalyzer(
                         result.errorMessage = "Smile score not found"
                     }
                 } ?: 0.0
-                Log.d("SmileDetection", "Smile score: $result.score" )
+                Log.d("SmileDetection", "Smile score: ${result.score}" )
                 if(result.score > THRESHOLD) {
                     result.status = Status.SUCCESS
                     //Show a toast saying "Smile Detected"

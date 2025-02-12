@@ -42,13 +42,13 @@ class ShadowAnalyzer(
 
                 imageBytes?.let {
                     val baseUrl = context?.getString(R.string.base_url)
-                    spoofDetectionHelper.analysFaceShaddow(baseUrl, it) { score, threshold ->
-                        Log.d(this.javaClass.name, "Score: $score, Threshold: $threshold")
-                        result.threshold = threshold
-                        if (score > result.score) {
-                            result.score = score
+                    spoofDetectionHelper.analysFaceShadows(baseUrl, it) { apiResult ->
+                        Log.d(this.javaClass.name, "Score: ${apiResult.score}, Threshold: ${apiResult.threshold}")
+                        result.threshold = apiResult.threshold
+                        if (apiResult.score > result.score) {
+                            result.score = apiResult.score
                         }
-                        if (score > threshold) {
+                        if (apiResult.score > apiResult.threshold) {
                             result.status = Status.SUCCESS
                         }
                     }
