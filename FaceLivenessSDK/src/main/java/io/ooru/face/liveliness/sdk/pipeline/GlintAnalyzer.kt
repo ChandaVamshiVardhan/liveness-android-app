@@ -5,8 +5,10 @@ import android.graphics.Canvas
 import android.util.Log
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
+import io.ooru.face.liveliness.sdk.R
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
+import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
 class GlintAnalyzer(
     faceLandmarkerHelper: FaceLandmarkerHelper,
@@ -33,10 +35,26 @@ class GlintAnalyzer(
             WEIGHTAGE
         ) {
             override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
-                val result = FaceLivenessResult(this.name)
                 Log.d(this.name, "Processing detected face")
 
-                return resultsConsumer(listOf(result))
+                imageBytes?.let {
+                    val baseUrl = context?.getString(R.string.base_url)
+                    spoofDetectionHelper.analyseGlintsAndReflections(baseUrl, it) { apiResults ->
+                        val results = apiResults.map {
+                            val result = FaceLivenessResult(it.name)
+                            Log.d(this.javaClass.name, "Score: ${it.score}, Threshold: ${it.threshold}")
+                            result.threshold = it.threshold
+                            if (it.score > result.score) {
+                                result.score = it.score
+                            }
+                            if (it.score > it.threshold) {
+                                result.status = Status.SUCCESS
+                            }
+                            result
+                        }
+                        resultsConsumer(results)
+                    }
+                }
             }
         }
         return listOf(GlintAnalyzerAlgorithim())

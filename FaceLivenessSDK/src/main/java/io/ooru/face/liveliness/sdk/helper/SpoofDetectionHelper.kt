@@ -67,8 +67,12 @@ class SpoofDetectionHelper {
         })
     }
 
-    fun analysFaceShadows(baseUrl: String?, imageBytes: ByteArray, callback: (ApiResult) -> Unit) {
+    fun analyseFaceShadows(baseUrl: String?, imageBytes: ByteArray, callback: (ApiResult) -> Unit) {
         makeSpoofDetectionApiCall(imageBytes, "$baseUrl/analyze-shadows/", listOf(SHADOW_ANALYSIS), { ls -> callback(ls[0])})
+    }
+
+    fun analyseGlintsAndReflections(baseUrl: String?, imageBytes: ByteArray, callback: (List<ApiResult>) -> Unit) {
+        makeSpoofDetectionApiCall(imageBytes, "$baseUrl/detect-glints/", listOf(GLINTS, REFLECTIONS), callback)
     }
 
     data class ApiResult(val name: String, val score: Double, val threshold: Double)

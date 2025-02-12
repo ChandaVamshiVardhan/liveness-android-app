@@ -40,7 +40,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
 
     init {
         stageResultPaint.apply {
-            color = Color.CYAN
+            color =  Color.rgb(200, 42, 42)
             textSize = 50f
             textAlign = Paint.Align.LEFT
         }
@@ -81,8 +81,6 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                     isFrontCamera = cameraFacing == CameraSelector.LENS_FACING_FRONT
                 )
             }
-
-
         } catch (e: Exception) {
             status = Status.ERROR
             errorMessage = e.message
@@ -100,14 +98,21 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         if (currentAlgorithimIndex < algorithms.size) {
             val algorithm = algorithms[currentAlgorithimIndex]
             algorithm.process(taskResult, imageBytes, canvas, context, {results ->
-                val successResult = results.firstOrNull { it.status == Status.SUCCESS }
-                val inProgressResult = results.firstOrNull { it.status == Status.IN_PROGRESS }
+                val successResults = results.filter { it.status == Status.SUCCESS }
+                val successResult = successResults.firstOrNull()
+                val inProgressResults = results.filter { it.status == Status.IN_PROGRESS }
+                val inProgressResult = inProgressResults.firstOrNull()
                 if(successResult != null) {
-                    this.results.add(successResult)
+                    algorithm.scores.add(successResult.score)
+
+                    successResult.score = reduceToSingleScore(algorithm.scores)
+                    this.results.addAll(results)
                     currentInprogressResult = null
                     currentAlgorithimIndex++
                 } else if(inProgressResult != null) {
                     status = Status.IN_PROGRESS
+                    algorithm.scores.add(inProgressResult.score)
+                    inProgressResult.score = reduceToSingleScore(algorithm.scores)
                     currentInprogressResult = inProgressResult
                     algorithm.currentRetryIndex++
                     if(algorithm.currentRetryIndex >= retryCount ) {
@@ -118,7 +123,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                         } else {
                             currentInprogressResult = null
                             // Continuing with whatever score we have
-                            this.results.add(inProgressResult)
+                            this.results.addAll(inProgressResults)
                             inProgressResult.status = Status.SUCCESS
                             currentAlgorithimIndex++
                         }
@@ -142,6 +147,11 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
             }
 
         }
+    }
+
+    private fun reduceToSingleScore(scores: List<Double>): Double {
+        //Find the mean of all scores
+        return scores.max()
     }
 
     fun showDebuggingAnnotations(canvas: Canvas, lastY : Float = 0F): Float {
@@ -169,13 +179,13 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         it.drawText(result.algorithmName, 10f, lastY + 50f, stageResultPaint)
         val livenessResult = if (result.score > result.threshold) "Real" else "Fake"
 
-        if (status == Status.SUCCESS) {
+        if (result.status == Status.SUCCESS) {
             // Draw score and result
             currentY = currentY + 50f
             it.drawText("Score: ${result.score}", 20f, currentY, stageResultPaint)
             currentY = currentY + 50f
             it.drawText("Result: $livenessResult", 20f, currentY, stageResultPaint)
-        } else if (status == Status.ERROR) {
+        } else if (result.status == Status.ERROR) {
             // Draw error message
             currentY = currentY + 50f
             it.drawText("Error: $errorMessage", 20f, currentY, stageResultPaint)
