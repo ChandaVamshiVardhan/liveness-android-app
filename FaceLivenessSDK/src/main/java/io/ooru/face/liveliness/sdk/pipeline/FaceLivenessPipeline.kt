@@ -76,7 +76,6 @@ class FaceLivenessPipeline(
             if(it.status == Status.SUCCESS) {
                 score += it.score()
             }
-            it.calculateResult()
         }
         // If any stage result is unknown, return Unknown
         if(stages.any { stage -> stage.results.any{ it.faceResult == FaceResult.UNKNOWN} }) {

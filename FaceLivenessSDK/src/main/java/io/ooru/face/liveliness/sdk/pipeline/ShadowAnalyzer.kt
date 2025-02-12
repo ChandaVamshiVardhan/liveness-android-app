@@ -18,7 +18,6 @@ class ShadowAnalyzer(
     onErrorCallback : ((errorCode: Int, error: String) -> Unit)?
 ) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.KEYPOINTS_BASED,
-    WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
     faceNotDetectedCallback = faceNotDetectedCallback,
@@ -38,7 +37,7 @@ class ShadowAnalyzer(
             WEIGHTAGE
         ) {
             override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?): List<FaceLivenessResult> {
-                val result = FaceLivenessResult(this@ShadowAnalyzerAlgorithim)
+                val result = FaceLivenessResult(this.name)
                 Log.d(this.name, "Processing detected face")
 
                 imageBytes?.let {

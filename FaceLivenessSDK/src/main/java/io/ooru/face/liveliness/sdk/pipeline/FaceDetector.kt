@@ -17,7 +17,6 @@ class FaceDetector(
     onErrorCallback : ((errorCode: Int, error: String) -> Unit)?
 ) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.KEYPOINTS_BASED,
-    WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
@@ -30,7 +29,7 @@ class FaceDetector(
     override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
         class FaceDetectorAlgorithim:FaceLivenessAlgorithm<FaceDetectorResult>(this.javaClass.simpleName, WEIGHTAGE) {
             override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?): List<FaceLivenessResult> {
-                val result = FaceLivenessResult(this@FaceDetectorAlgorithim)
+                val result = FaceLivenessResult(this.name)
                 Log.d(this.name, "Processing detected face")
                 //Set the score based on the detection result
                 result.score =

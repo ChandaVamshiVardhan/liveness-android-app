@@ -6,6 +6,7 @@ import android.graphics.Canvas
 abstract class FaceLivenessAlgorithm<T>(
     val name: String,
     val weightage: Double,
-    ) {
+) {
+    var currentRetryIndex: Int = 0
     abstract fun process(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, context : Context?=null): List<FaceLivenessResult>
 }

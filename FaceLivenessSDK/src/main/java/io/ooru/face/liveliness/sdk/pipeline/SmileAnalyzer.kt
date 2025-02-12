@@ -22,7 +22,6 @@ class SmileAnalyzer(
     onErrorCallback : ((errorCode: Int, error: String) -> Unit)?
 ) : PipelineStage<FaceLandmarkerResult>(
     FaceDetectionType.LANDMARKS_BASED,
-    WEIGHTAGE,
     faceLandmarkerHelper,
     faceDetectorHelper,
     faceNotDetectedCallback = faceNotDetectedCallback,
@@ -65,7 +64,7 @@ class SmileAnalyzer(
             WEIGHTAGE
         ) {
             override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, context : Context?): List<FaceLivenessResult> {
-                val result = FaceLivenessResult(this@SmileAnalyzerAlgorithim)
+                val result = FaceLivenessResult(this.name)
                 Log.d(this.name, "Processing detected face")
                 //Set the score based on
                 result.score = getSmileScore(taskResult)?.toDouble().also { score ->

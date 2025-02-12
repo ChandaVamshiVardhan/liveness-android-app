@@ -13,11 +13,9 @@ import com.google.mediapipe.tasks.core.TaskResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.helper.SpoofDetectionHelper
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
-import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
 abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
-                                   val weightage: Double,
                                    private val faceLandmarkerHelper: FaceLandmarkerHelper,
                                    private val faceDetectorHelper: FaceDetectorHelper,
                                    val faceNotDetectedCallback: (() -> Unit)? = null,
@@ -32,11 +30,13 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     private val algorithms: MutableList<FaceLivenessAlgorithm<in T>> = mutableListOf()
     private val stageResultPaint = Paint()
 
-    val results:List<FaceLivenessResult> = mutableListOf()
     val spoofDetectionHelper: SpoofDetectionHelper = SpoofDetectionHelper()
+    val results:MutableList<FaceLivenessResult> = mutableListOf()
 
     var status: Status = Status.NOT_STARTED
     var errorMessage: String? = null
+    var currentAlgorithimIndex = 0
+
 
 
     init {
@@ -94,20 +94,39 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     }
 
     override fun toString(): String {
-        return "${this.javaClass.simpleName}(detectionType=$detectionType, weightage=$weightage, threshold=$threshold, score=$score, status=$status, errorMessage=$errorMessage, faceResult=$faceResult)"
+        return "${this.javaClass.simpleName}(detectionType=$detectionType, status=$status, errorMessage=$errorMessage)"
     }
 
     fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null,  context : Context?=null) {
-        handleFaceDetectedInBounds(taskResult, imageBytes, canvas, context)
-        if(status == Status.IN_PROGRESS) {
-            currentRetryIndex++
-            if(currentRetryIndex >= retryCount ) {
-                if(errorOnRetryLimit) {
-                    status = Status.ERROR
-                    errorMessage = "Waiting time limit reached"
-                } else {
-                    status = Status.SUCCESS
+        if (currentAlgorithimIndex < algorithms.size) {
+            val algorithm = algorithms[currentAlgorithimIndex]
+            val results = algorithm.process(taskResult, imageBytes, canvas, context)
+
+            val successResult = results.firstOrNull { status == Status.SUCCESS }
+            val inProgressResult = results.firstOrNull { status == Status.IN_PROGRESS }
+            if(successResult != null) {
+                this.results.add(successResult)
+                currentAlgorithimIndex++
+            } else if(inProgressResult != null) {
+                algorithm.currentRetryIndex++
+                if(algorithm.currentRetryIndex >= retryCount ) {
+                    if(errorOnRetryLimit) {
+                        status = Status.ERROR
+                        errorMessage = "Waiting time limit reached"
+                    } else {
+                        // Continuing with whatever score we have
+                        status = Status.SUCCESS
+                        this.results.add(inProgressResult)
+                        currentAlgorithimIndex++
+                    }
                 }
+            }
+
+            val errorResult = results.firstOrNull { status == Status.ERROR }
+            if(errorResult != null) {
+                status = Status.ERROR
+                errorMessage = errorResult.errorMessage
+                return
             }
         }
     }
@@ -116,31 +135,34 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         var currentY = lastY
 
         canvas.let {
-            // Draw stage name
-            currentY = currentY + 50f
-            it.drawText(this.javaClass.simpleName, 10f, lastY + 50f, stageResultPaint)
+            results.forEach { result ->
+                // Draw stage name
+                currentY = currentY + 50f
+                it.drawText(result.algorithmName, 10f, lastY + 50f, stageResultPaint)
+                val livenessResult = if (result.score > result.threshold) "Real" else "Fake"
 
-            if(status == Status.SUCCESS) {
-                // Draw score and result
-                val result = if (score > threshold) "Real" else "Fake"
+                if (status == Status.SUCCESS) {
+                    // Draw score and result
 
-                currentY = currentY + 50f
-                it.drawText("Score: $score", 20f, currentY, stageResultPaint)
-                currentY = currentY + 50f
-                it.drawText("Result: $result", 20f, currentY, stageResultPaint)
-            } else if (status == Status.ERROR) {
-                // Draw error message
-                currentY = currentY + 50f
-                it.drawText("Error: $errorMessage", 20f, currentY, stageResultPaint)
-            } else {
-                // Draw status
-                currentY = currentY + 50f
-                it.drawText("Status: $status", 20f, currentY, stageResultPaint)
-                currentY = currentY + 50f
-                it.drawText("Score: $score", 20f, currentY, stageResultPaint)
+                    currentY = currentY + 50f
+                    it.drawText("Score: ${result.score}", 20f, currentY, stageResultPaint)
+                    currentY = currentY + 50f
+                    it.drawText("Result: $livenessResult", 20f, currentY, stageResultPaint)
+                } else if (status == Status.ERROR) {
+                    // Draw error message
+                    currentY = currentY + 50f
+                    it.drawText("Error: $errorMessage", 20f, currentY, stageResultPaint)
+                } else {
+                    // Draw status
+                    currentY = currentY + 50f
+                    it.drawText("Status: $status", 20f, currentY, stageResultPaint)
+                    currentY = currentY + 50f
+                    it.drawText("Score: ${result.score}", 20f, currentY, stageResultPaint)
 
+                }
             }
         }
+
         return currentY
     }
     open fun clearPaints() {
