@@ -5,8 +5,10 @@ import android.graphics.Canvas
 import android.util.Log
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
+import io.ooru.face.liveliness.sdk.R
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
+import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
 class ColorAnalyzer(
     faceLandmarkerHelper: FaceLandmarkerHelper,
@@ -22,23 +24,62 @@ class ColorAnalyzer(
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
     onErrorCallback = onErrorCallback,
     requiresDetectedImage =true,
-    errorOnRetryLimit = false
+    errorOnRetryLimit = false,
+    retryCount = RETRY_COUNT
 ) {
     companion object {
         private const val WEIGHTAGE = 0.15
+        private const val RETRY_COUNT = 10
+        private const val SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING = 3
     }
 
     override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
-        class ColorAnalyzerAlgorithim:FaceLivenessAlgorithm<FaceDetectorResult>(this.javaClass.simpleName,
+        class ColorAnalyzerAlgorithim(val color: Color):FaceLivenessAlgorithm<FaceDetectorResult>(this.javaClass.simpleName + "-"+ color.javaClass.simpleName,
             WEIGHTAGE
         ) {
+            var currentFrameCount = 0
+
             override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
                 val result = FaceLivenessResult(this.name)
                 Log.d(this.name, "Processing detected face")
+                currentFrameCount++
+                //Show the this.color on the canvas with 90 % opacity all over the screen
+                canvas?.drawColor(when(this.color) {
+                    is Color.Red -> 0xEEFF0000.toInt()
+                    is Color.Green -> 0xEE00FF00.toInt()
+                    is Color.Blue -> 0xEE0000FF.toInt()
+                })
 
+                if (currentFrameCount > SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING) {
+                    imageBytes?.let {
+
+                        val baseUrl = context?.getString(R.string.base_url)
+                        spoofDetectionHelper.detectSpoof(baseUrl, it) { score, threshold ->
+                            Log.d(this.javaClass.name + "-" + color.javaClass.simpleName, "Score: $score, Threshold: $threshold")
+                            result.threshold = threshold
+                            if (score > result.score) {
+                                result.score = score
+                            }
+                            if (score > threshold) {
+                                result.status = Status.SUCCESS
+                            }
+                            resultsConsumer(listOf(result))
+                        }
+                    }
+                }
             }
         }
-        return listOf(ColorAnalyzerAlgorithim())
+        return listOf(
+            ColorAnalyzerAlgorithim(Color.Red),
+            ColorAnalyzerAlgorithim(Color.Green),
+            ColorAnalyzerAlgorithim(Color.Blue)
+            )
+    }
+
+    sealed class Color {
+        object Red : Color()
+        object Green : Color()
+        object Blue : Color()
     }
 
 }

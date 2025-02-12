@@ -49,7 +49,7 @@ class ShadowAnalyzer(
                             result.score = score
                         }
                         if (score > threshold) {
-                            status = Status.SUCCESS
+                            result.status = Status.SUCCESS
                         }
                     }
                 }

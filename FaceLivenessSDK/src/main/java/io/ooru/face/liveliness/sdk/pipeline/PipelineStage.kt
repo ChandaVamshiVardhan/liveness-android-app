@@ -40,7 +40,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
 
     init {
         stageResultPaint.apply {
-            color = Color.RED
+            color = Color.CYAN
             textSize = 50f
             textAlign = Paint.Align.LEFT
         }
@@ -103,7 +103,6 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                 val successResult = results.firstOrNull { it.status == Status.SUCCESS }
                 val inProgressResult = results.firstOrNull { it.status == Status.IN_PROGRESS }
                 if(successResult != null) {
-                    status = Status.SUCCESS
                     this.results.add(successResult)
                     currentInprogressResult = null
                     currentAlgorithimIndex++
@@ -119,8 +118,8 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                         } else {
                             currentInprogressResult = null
                             // Continuing with whatever score we have
-                            status = Status.SUCCESS
                             this.results.add(inProgressResult)
+                            inProgressResult.status = Status.SUCCESS
                             currentAlgorithimIndex++
                         }
                     }
@@ -132,7 +131,15 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                     errorMessage = errorResult.errorMessage
                 }
             })
-
+        } else {
+            if(status == Status.IN_PROGRESS) {
+                if(results.all{it.status == Status.SUCCESS}) {
+                    status = Status.SUCCESS
+                } else {
+                    status = Status.ERROR
+                    errorMessage = "One or more algorithms failed"
+                }
+            }
 
         }
     }
@@ -175,7 +182,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         } else {
             // Draw status
             currentY = currentY + 50f
-            it.drawText("Status: $status", 20f, currentY, stageResultPaint)
+            it.drawText("Status: ${result.status}", 20f, currentY, stageResultPaint)
             currentY = currentY + 50f
             it.drawText("Score: ${result.score}", 20f, currentY, stageResultPaint)
         }
