@@ -23,7 +23,7 @@ import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
  */
 class MainViewModel : ViewModel() {
 
-    private var _showDebuggingAnnotations: Boolean = false
+    private var _showDebuggingAnnotations: Boolean = true
 
     private var _desiredFPS: Int = DEFAULT_FPS
 

@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.util.Log
-import androidx.appcompat.app.AlertDialog
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
@@ -16,6 +15,7 @@ import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
 class FaceLivenessPipeline(
     private val stages: List<PipelineStage<in TaskResult>>,
+    private val resultConsumer: (FaceLivenessResult) -> Unit
 ) {
     companion object {
         private const val THRESHOLD = 0.7
@@ -193,17 +193,9 @@ class FaceLivenessPipeline(
                 else
                     finalResult.faceResult
 
-                // Show a message dialog of the result on on click of OK, it should exit the app
-                context?.let {
-                    AlertDialog.Builder(context)
-                        .setTitle("Face Liveness Result")
-                        .setMessage("Face Liveness Result: ${res}")
-                        .setPositiveButton("OK") { dialog, which ->
-                            dialog.dismiss()
-                            System.exit(0)
-                        }
-                        .show()
-                }
+                Log.d("FaceLivenessPipeline", "Face Liveness Result: $res")
+
+                resultConsumer(finalResult)
                 Log.d("FaceLivenessPipeline", "Pipeline ended")
             }
         } else if(stages[currentStageIndex].status == Status.ERROR) {

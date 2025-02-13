@@ -28,6 +28,7 @@ import io.ooru.face.liveliness.sdk.pipeline.ColorAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.FaceDetector
 import io.ooru.face.liveliness.sdk.pipeline.SmileAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
+import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessResult
 import io.ooru.face.liveliness.sdk.pipeline.GlintAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.LBPAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.PipelineStage
@@ -211,7 +212,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                         ::handleMultipleFacesDetected,
                         ::handleErrorOccurred
                     )
-                ) as List<PipelineStage<in TaskResult>>
+                ) as List<PipelineStage<in TaskResult>>,
+                ::handleFaceLivessResult
             )
 
             overlayView.faceLandmarkerHelper = faceLandmarkerHelper
@@ -222,6 +224,17 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             overlayView.multipleFaceDetectedCallback = faceLivenessPipeline::onMultipleFacesDetected
             overlayView.onErrorCallback = faceLivenessPipeline::onError
         }
+
+    }
+
+    private fun handleFaceLivessResult(result: FaceLivenessResult) {
+        //Show a toast for the facelivenessresult
+        activity?.runOnUiThread {
+            Toast.makeText(requireContext(), "Face Liveness Result: ${result.faceResult}", Toast.LENGTH_SHORT).show()
+        }
+
+        //Navigate up
+
 
     }
 
@@ -361,10 +374,12 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
                 // Close the imageProxy
                 imageProxy.close()
-                // Navigate up
-                Navigation.findNavController(
-                    requireActivity(), R.id.fragment_container
-                ).navigateUp()
+                activity?.runOnUiThread {
+                    // Navigate up
+                    Navigation.findNavController(
+                        requireActivity(), R.id.fragment_container
+                    ).navigateUp()
+                }
             }
         } else {
             imageProxy.close()
