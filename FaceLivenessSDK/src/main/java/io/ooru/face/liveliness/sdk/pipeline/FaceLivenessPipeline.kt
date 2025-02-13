@@ -5,7 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.util.Log
-import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
@@ -192,7 +192,18 @@ class FaceLivenessPipeline(
                     finalResult.errorMessage
                 else
                     finalResult.faceResult
-                Toast.makeText(context, "Face Liveness Result: ${res}", Toast.LENGTH_LONG).show()
+
+                // Show a message dialog of the result on on click of OK, it should exit the app
+                context?.let {
+                    AlertDialog.Builder(context)
+                        .setTitle("Face Liveness Result")
+                        .setMessage("Face Liveness Result: ${res}")
+                        .setPositiveButton("OK") { dialog, which ->
+                            dialog.dismiss()
+                            System.exit(0)
+                        }
+                        .show()
+                }
                 Log.d("FaceLivenessPipeline", "Pipeline ended")
             }
         } else if(stages[currentStageIndex].status == Status.ERROR) {
