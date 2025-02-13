@@ -80,6 +80,12 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             ).navigate(R.id.action_camera_to_permissions)
         }
 
+        // Set screen brightness to full
+        val window = requireActivity().window
+        val layoutParams = window.attributes
+        layoutParams.screenBrightness = 1.0f
+        window.attributes = layoutParams
+
         // Start the FaceLandmarkerHelper again when users come back
         // to the foreground.
         backgroundExecutor.execute {

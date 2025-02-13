@@ -1,9 +1,7 @@
 package io.ooru.face.liveness.app
 
-import android.app.Dialog
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -11,7 +9,6 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
-import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
@@ -269,6 +266,20 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         val (left, right) = getBoundingBoxLeftAndRight()
         val (top, bottom) = getBoundingBoxTopAndBottom()
         val rect = RectF(left, top, right, bottom)
+
+        // Draw 90% opaque white background all over the screen
+        val paint = Paint().apply {
+            color = 0xEFFFFFFF.toInt()
+            style = Paint.Style.FILL
+        }
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+
+        // Set Xfermode to clear the oval shape area
+        paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+        canvas.drawOval(rect, paint)
+
+        // Reset Xfermode
+        paint.xfermode = null
         canvas.drawOval(rect, boundingBoxPaint)
     }
 

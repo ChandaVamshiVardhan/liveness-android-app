@@ -45,9 +45,9 @@ class ColorAnalyzer(
                 currentFrameCount++
                 //Show the this.color on the canvas with 90 % opacity all over the screen
                 canvas?.drawColor(when(this.color) {
-                    is Color.Red -> 0xEEFF0000.toInt()
-                    is Color.Green -> 0xEE00FF00.toInt()
-                    is Color.Blue -> 0xEE0000FF.toInt()
+                    is Color.Red -> 0xEFFF0000.toInt()
+                    is Color.Green -> 0xEF00FF00.toInt()
+                    is Color.Blue -> 0xEF0000FF.toInt()
                 })
 
                 if (currentFrameCount > SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING) {
