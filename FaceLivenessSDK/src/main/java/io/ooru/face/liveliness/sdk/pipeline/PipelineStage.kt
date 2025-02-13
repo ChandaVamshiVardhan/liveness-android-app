@@ -214,4 +214,8 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
             .sum()
     }
 
+    fun getAlgorithmSize(): Int {
+        return algorithms.size
+    }
+
 }

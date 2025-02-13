@@ -2,6 +2,8 @@ package io.ooru.face.liveliness.sdk.pipeline
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.util.Log
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.tasks.core.TaskResult
@@ -19,6 +21,18 @@ class FaceLivenessPipeline(
     }
     private var isEnded : Boolean = false
     private var currentStageIndex: Int = 0
+
+    val progressBarPaint = Paint().apply {
+        color = Color.rgb(42, 200, 42)
+        style = Paint.Style.FILL
+    }
+
+    // Draw progress percentage text
+    val textPaint = Paint().apply {
+        color = Color.BLACK
+        textSize = 40f
+        textAlign = Paint.Align.RIGHT
+    }
 
     fun isEnded(): Boolean {
         return isEnded
@@ -159,6 +173,7 @@ class FaceLivenessPipeline(
 
         if(stages[currentStageIndex].status == Status.SUCCESS) {
             currentStageIndex++
+            canvas?. let{ drawProgress(it) }
             if(currentStageIndex >= stages.size) {
                 isEnded = true
                 Log.d("FaceLivenessPipeline", "Pipeline ended")
@@ -167,7 +182,27 @@ class FaceLivenessPipeline(
             if(stages[currentStageIndex].errorOnRetryLimit) {
                 throw Exception(stages[currentStageIndex].errorMessage)
             }
+        } else {
+            canvas?. let{ drawProgress(it) }
         }
+    }
+
+    fun drawProgress(canvas: Canvas) {
+        // Calculate total progress
+        val totalStages = stages.size
+        val progress = if(currentStageIndex < stages.size) {
+            val totalAlgorithms = stages[currentStageIndex].getAlgorithmSize()
+            ((currentStageIndex.toFloat() / totalStages) + (stages[currentStageIndex].currentAlgorithimIndex.toFloat() / (totalStages * totalAlgorithms))) * 100
+        } else {
+            100f
+        }
+
+        // Draw progress bar
+        val progressBarHeight = 50f
+        val progressBarWidth = canvas.width * (progress / 100)
+
+        canvas.drawRect(0f, canvas.height - progressBarHeight, progressBarWidth, canvas.height.toFloat(), progressBarPaint)
+        canvas.drawText("${progress.toInt()}%", canvas.width.toFloat(), canvas.height - 10f, textPaint)
     }
 
     fun requiresDetectedImage():Boolean {
