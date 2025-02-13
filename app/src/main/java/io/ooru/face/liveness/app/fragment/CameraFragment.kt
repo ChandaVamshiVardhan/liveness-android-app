@@ -190,14 +190,14 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                         ::handleMultipleFacesDetected,
                         ::handleErrorOccurred
                     ),
-                    ColorAnalyzer(
+                    ShadowAnalyzer(
                         faceLandmarkerHelper,
                         faceDetectorHelper,
                         ::handleFaceNotDetected,
                         ::handleMultipleFacesDetected,
                         ::handleErrorOccurred
                     ),
-                    ShadowAnalyzer(
+                    ColorAnalyzer(
                         faceLandmarkerHelper,
                         faceDetectorHelper,
                         ::handleFaceNotDetected,

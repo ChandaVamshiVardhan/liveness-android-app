@@ -27,7 +27,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
 
 ) {
 
-    var currentInprogressResult: FaceLivenessResult? = null
+    var currentInprogressResults: List<FaceLivenessResult>? = null
     private val algorithms: MutableList<FaceLivenessAlgorithm<in T>> = mutableListOf()
     private val stageResultPaint = Paint()
 
@@ -99,32 +99,40 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
             val algorithm = algorithms[currentAlgorithimIndex]
             algorithm.process(taskResult, imageBytes, canvas, context, {results ->
                 val successResults = results.filter { it.status == Status.SUCCESS }
-                val successResult = successResults.firstOrNull()
                 val inProgressResults = results.filter { it.status == Status.IN_PROGRESS }
-                val inProgressResult = inProgressResults.firstOrNull()
-                if(successResult != null) {
-                    algorithm.scores.add(successResult.score)
+                if(successResults.isNotEmpty()) {
+                    successResults.forEach {successResult ->
+                        if(algorithm.scoresMap.containsKey(successResult.algorithmName).not()) {
+                            algorithm.scoresMap.put(successResult.algorithmName, mutableListOf())
+                        }
+                        algorithm.scoresMap.get(successResult.algorithmName)!!.add(successResult.score)
+                        successResult.score = reduceToSingleScore(algorithm.scoresMap.get(successResult.algorithmName)!!)
+                    }
 
-                    successResult.score = reduceToSingleScore(algorithm.scores)
                     this.results.addAll(results)
-                    currentInprogressResult = null
+                    currentInprogressResults = inProgressResults
                     currentAlgorithimIndex++
-                } else if(inProgressResult != null) {
-                    status = Status.IN_PROGRESS
-                    algorithm.scores.add(inProgressResult.score)
-                    inProgressResult.score = reduceToSingleScore(algorithm.scores)
-                    currentInprogressResult = inProgressResult
+                } else if(inProgressResults.isNotEmpty()) {
+                    inProgressResults.forEach{inProgressResult ->
+                        if(algorithm.scoresMap.containsKey(inProgressResult.algorithmName).not()) {
+                            algorithm.scoresMap.put(inProgressResult.algorithmName, mutableListOf())
+                        }
+                        algorithm.scoresMap.get(inProgressResult.algorithmName)!!.add(inProgressResult.score)
+                        inProgressResult.score = reduceToSingleScore(algorithm.scoresMap.get(inProgressResult.algorithmName)!!)
+                    }
+
+                    currentInprogressResults = inProgressResults
                     algorithm.currentRetryIndex++
                     if(algorithm.currentRetryIndex >= retryCount ) {
                         if(errorOnRetryLimit) {
-                            currentInprogressResult = null
+                            currentInprogressResults = null
                             status = Status.ERROR
                             errorMessage = "Waiting time limit reached"
                         } else {
-                            currentInprogressResult = null
+                            currentInprogressResults = null
                             // Continuing with whatever score we have
                             this.results.addAll(inProgressResults)
-                            inProgressResult.status = Status.SUCCESS
+                            inProgressResults.forEach{it.status = Status.SUCCESS}
                             currentAlgorithimIndex++
                         }
                     }
@@ -161,7 +169,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
             results.forEach { result ->
                 currentY = printDebugResults(it, result, currentY)
             }
-            currentInprogressResult?. let {
+            currentInprogressResults?. forEach {
                 currentY = printDebugResults(canvas, it, currentY)
             }
         }
