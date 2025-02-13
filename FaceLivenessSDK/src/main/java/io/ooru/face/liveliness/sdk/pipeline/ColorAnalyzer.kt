@@ -25,7 +25,7 @@ class ColorAnalyzer(
     onErrorCallback = onErrorCallback,
     requiresDetectedImage =true,
     errorOnRetryLimit = false,
-    retryCount = RETRY_COUNT
+    retryCount = RETRY_COUNT + SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING
 ) {
     companion object {
         private const val WEIGHTAGE = 0.15
@@ -66,6 +66,8 @@ class ColorAnalyzer(
                             resultsConsumer(listOf(result))
                         }
                     }
+                } else {
+                    resultsConsumer(listOf(result))
                 }
             }
         }
