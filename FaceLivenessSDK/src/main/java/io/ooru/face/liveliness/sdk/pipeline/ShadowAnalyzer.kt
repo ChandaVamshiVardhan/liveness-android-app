@@ -29,7 +29,7 @@ class ShadowAnalyzer(
 ) {
     companion object {
         private const val WEIGHTAGE = 0.15
-        private const val RETRY_COUNT = 10
+        private const val RETRY_COUNT = 5
     }
 
     override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
@@ -37,7 +37,7 @@ class ShadowAnalyzer(
             WEIGHTAGE
         ) {
             override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
-                val result = FaceLivenessResult(this.name)
+                val result = FaceLivenessResult(this.name, weightage)
                 Log.d(this.name, "Processing detected face")
 
                 imageBytes?.let {

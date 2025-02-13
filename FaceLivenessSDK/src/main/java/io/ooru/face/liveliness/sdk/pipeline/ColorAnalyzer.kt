@@ -29,8 +29,8 @@ class ColorAnalyzer(
 ) {
     companion object {
         private const val WEIGHTAGE = 0.15
-        private const val RETRY_COUNT = 10
-        private const val SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING = 3
+        private const val RETRY_COUNT = 5
+        private const val SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING = 2
     }
 
     override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
@@ -40,7 +40,7 @@ class ColorAnalyzer(
             var currentFrameCount = 0
 
             override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
-                val result = FaceLivenessResult(this.name)
+                val result = FaceLivenessResult(this.name, weightage)
                 Log.d(this.name, "Processing detected face")
                 currentFrameCount++
                 //Show the this.color on the canvas with 90 % opacity all over the screen

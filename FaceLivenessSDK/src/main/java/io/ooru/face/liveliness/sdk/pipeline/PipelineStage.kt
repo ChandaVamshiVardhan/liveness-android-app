@@ -13,6 +13,7 @@ import com.google.mediapipe.tasks.core.TaskResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.helper.SpoofDetectionHelper
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
+import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
 abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
@@ -26,10 +27,8 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                                    val errorOnRetryLimit: Boolean = true
 
 ) {
-
     var currentInprogressResults: List<FaceLivenessResult>? = null
     private val algorithms: MutableList<FaceLivenessAlgorithm<in T>> = mutableListOf()
-    private val stageResultPaint = Paint()
 
     val spoofDetectionHelper: SpoofDetectionHelper = SpoofDetectionHelper()
     val results:MutableList<FaceLivenessResult> = mutableListOf()
@@ -37,6 +36,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     var status: Status = Status.NOT_STARTED
     var errorMessage: String? = null
     var currentAlgorithimIndex = 0
+    var stageResultPaint = Paint()
 
     init {
         stageResultPaint.apply {
@@ -98,6 +98,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         if (currentAlgorithimIndex < algorithms.size) {
             val algorithm = algorithms[currentAlgorithimIndex]
             algorithm.process(taskResult, imageBytes, canvas, context, {results ->
+                currentInprogressResults = null
                 val successResults = results.filter { it.status == Status.SUCCESS }
                 val inProgressResults = results.filter { it.status == Status.IN_PROGRESS }
                 if(successResults.isNotEmpty()) {
@@ -124,11 +125,9 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                     algorithm.currentRetryIndex++
                     if(algorithm.currentRetryIndex >= retryCount ) {
                         if(errorOnRetryLimit) {
-                            currentInprogressResults = null
                             status = Status.ERROR
                             errorMessage = "Waiting time limit reached"
                         } else {
-                            currentInprogressResults = null
                             // Continuing with whatever score we have
                             this.results.addAll(inProgressResults)
                             inProgressResults.forEach{it.status = Status.SUCCESS}
@@ -163,7 +162,6 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
 
     fun showDebuggingAnnotations(canvas: Canvas, lastY : Float = 0F): Float {
         var currentY = lastY
-
         canvas.let {
             results.forEach { result ->
                 currentY = printDebugResults(it, result, currentY)
@@ -176,10 +174,34 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         return currentY
     }
 
+    open fun clearPaints() {
+        //clear paints for this stage
+        stageResultPaint.reset()
+    }
+
+    fun score(): Double {
+        // Calculate the score by multiplying the score of each algorithm with its weightage and summing them up
+        return results.map{ result -> result.score * result.weightage }
+            .sum()
+    }
+
+    fun getAlgorithmSize(): Int {
+        return algorithms.size
+    }
+
     private fun printDebugResults(
         it: Canvas,
         result: FaceLivenessResult,
         lastY: Float
+    ): Float {
+        return printDebugResults(it, result, lastY, stageResultPaint)
+    }
+
+    fun printDebugResults(
+        it: Canvas,
+        result: FaceLivenessResult,
+        lastY: Float,
+        stageResultPaint: Paint
     ): Float {
         // Draw stage name
         var currentY = lastY + 50f
@@ -206,23 +228,13 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         return currentY
     }
 
-    open fun clearPaints() {
-        //clear paints for this stage
-        stageResultPaint.reset()
+    fun calculateResult() {
+       results.forEach {
+           if(it.score > it.threshold) {
+               it.faceResult = FaceResult.GENUINE
+           } else {
+               it.faceResult = FaceResult.FAKE
+           }
+       }
     }
-
-    fun score(): Double {
-        // Check the results count is same as the number of algorithms
-        if (results.size != algorithms.size) {
-            throw IllegalStateException("Results count is not same as the number of algorithms")
-        }
-        // Calculate the score by multiplying the score of each algorithm with its weightage and summing them up
-        return results.mapIndexed { index, result -> result.score * algorithms[index].weightage }
-            .sum()
-    }
-
-    fun getAlgorithmSize(): Int {
-        return algorithms.size
-    }
-
 }

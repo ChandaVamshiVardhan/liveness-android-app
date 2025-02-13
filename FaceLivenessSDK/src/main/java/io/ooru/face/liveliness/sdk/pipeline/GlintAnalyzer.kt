@@ -24,10 +24,12 @@ class GlintAnalyzer(
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
     onErrorCallback = onErrorCallback,
     requiresDetectedImage =true,
-    errorOnRetryLimit = false
+    errorOnRetryLimit = false,
+    retryCount = RETRY_COUNT
 ) {
     companion object {
         private const val WEIGHTAGE = 0.3
+        private const val RETRY_COUNT = 5
     }
 
     override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
@@ -41,7 +43,7 @@ class GlintAnalyzer(
                     val baseUrl = context?.getString(R.string.base_url)
                     spoofDetectionHelper.analyseGlintsAndReflections(baseUrl, it) { apiResults ->
                         val results = apiResults.map {
-                            val result = FaceLivenessResult(it.name)
+                            val result = FaceLivenessResult(it.name, weightage)
                             Log.d(this.javaClass.name, "Score: ${it.score}, Threshold: ${it.threshold}")
                             result.threshold = it.threshold
                             if (it.score > result.score) {

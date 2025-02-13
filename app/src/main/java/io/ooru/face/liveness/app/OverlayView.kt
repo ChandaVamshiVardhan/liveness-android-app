@@ -106,7 +106,6 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         }
 
         if(handleFacePosition(canvas)) {
-
             if (results?.get(0) is TaskResult) {
                 val result = results?.get(0) as TaskResult
 
@@ -117,7 +116,6 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                     Log.e(TAG, "Error processing face detection result: $e", e)
                     onErrorCallback?.invoke(ErrorCodes.SPOOF_DETECTOR_ERROR, e.message ?: "Error processing face detection result: $e")
                 }
-
             }
         }
     }

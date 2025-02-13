@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.util.Log
+import android.widget.Toast
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
@@ -67,7 +68,6 @@ class FaceLivenessPipeline(
             currentStageIndex++
             if(currentStageIndex >= stages.size) {
                 isEnded = true
-                Log.d("FaceLivenessPipeline", "Pipeline ended")
                 return false
             }
         }
@@ -75,38 +75,45 @@ class FaceLivenessPipeline(
         return true
     }
 
-    fun calculateFaceLivenessResult(): FaceResult {
+    fun calculateFaceLivenessResult(): FaceLivenessResult {
+        val faceLivenessResult = FaceLivenessResult("Face Liveness Result", 1.0)
         Log.d("FaceLivenessPipeline", "Calculating final score")
         if(!isEnded) {
             Log.d("FaceLivenessPipeline", "Pipeline not ended")
             throw Exception("Pipeline not ended")
         }
-        var score = 0.0
         stages.forEach {
             if(it.status == Status.ERROR) {
                 Log.d("FaceLivenessPipeline", "Error in stage $it")
-                throw Exception(it.errorMessage)
+                faceLivenessResult.status = Status.ERROR
+                faceLivenessResult.errorMessage = it.errorMessage
+                return faceLivenessResult
             }
             if(it.status == Status.SUCCESS) {
-                score += it.score()
+                it.calculateResult()
+                faceLivenessResult.score += it.score()
             }
         }
         // If any stage result is unknown, return Unknown
         if(stages.any { stage -> stage.results.any{ it.faceResult == FaceResult.UNKNOWN} }) {
             Log.d("FaceLivenessPipeline", "Unknown result in stages")
-            return FaceResult.UNKNOWN
+            faceLivenessResult.faceResult = FaceResult.UNKNOWN
+            return faceLivenessResult
+        } else {
+            // Check if more than half stages detected fake face
+            if (stages.flatMap { stage -> stage.results.filter { it.faceResult == FaceResult.FAKE } }
+                    .count() > Math.round(stages.size / 2f)) {
+                Log.d("FaceLivenessPipeline", "More than half stages detected fake face")
+                faceLivenessResult.faceResult = FaceResult.FAKE
+                faceLivenessResult.status = Status.SUCCESS
+            }
         }
 
-        // Check if more than half stages detected fake face
-        if(stages.flatMap { stage -> stage.results.filter { it.faceResult == FaceResult.FAKE } }.count() > Math.round(stages.size / 2f)) {
-            Log.d("FaceLivenessPipeline", "More than half stages detected fake face")
-            return  FaceResult.FAKE
-        }
-
-        Log.d("FaceLivenessPipeline", "Final score: $score")
-        var reslut = if(score > THRESHOLD) FaceResult.GENUINE else FaceResult.FAKE
-        Log.d("FaceLivenessPipeline", "Final result: $reslut")
-        return reslut
+        Log.d("FaceLivenessPipeline", "Final score: ${faceLivenessResult.score}")
+        faceLivenessResult.faceResult = if(faceLivenessResult.score > THRESHOLD) FaceResult.GENUINE else FaceResult.FAKE
+        faceLivenessResult.status = Status.SUCCESS
+        Log.d("FaceLivenessPipeline", "Final result: ${faceLivenessResult.faceResult}")
+        return faceLivenessResult
     }
 
     fun setEnded() {
@@ -163,9 +170,8 @@ class FaceLivenessPipeline(
                 stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceDetectorResult, imageBytes, canvas, context)
             }
         }
-
+        var lastY = 0F
         if(showDebuggingAnnotations && canvas != null) {
-            var lastY = 0F
             for (i in 0 until  currentStageIndex + 1) {
                 lastY = stages[i].showDebuggingAnnotations(canvas, lastY)
             }
@@ -176,6 +182,17 @@ class FaceLivenessPipeline(
             canvas?. let{ drawProgress(it) }
             if(currentStageIndex >= stages.size) {
                 isEnded = true
+                val finalResult = calculateFaceLivenessResult()
+                if(showDebuggingAnnotations && canvas != null) {
+                    val lastStage = stages[stages.size - 1]
+                    lastStage.printDebugResults(canvas, finalResult, lastY, lastStage.stageResultPaint)
+                }
+                //Show toast of the result
+                val res = if(finalResult.status == Status.ERROR)
+                    finalResult.errorMessage
+                else
+                    finalResult.faceResult
+                Toast.makeText(context, "Face Liveness Result: ${res}", Toast.LENGTH_LONG).show()
                 Log.d("FaceLivenessPipeline", "Pipeline ended")
             }
         } else if(stages[currentStageIndex].status == Status.ERROR) {

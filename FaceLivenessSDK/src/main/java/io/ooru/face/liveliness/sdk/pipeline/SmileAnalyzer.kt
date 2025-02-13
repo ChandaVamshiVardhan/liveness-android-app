@@ -64,7 +64,7 @@ class SmileAnalyzer(
             WEIGHTAGE
         ) {
             override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
-                val result = FaceLivenessResult(this.name)
+                val result = FaceLivenessResult(this.name, weightage)
                 Log.d(this.name, "Processing detected face")
                 //Set the score based on
                 result.score = getSmileScore(taskResult)?.toDouble().also { score ->

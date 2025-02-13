@@ -29,7 +29,7 @@ class FaceDetector(
     override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
         class FaceDetectorAlgorithim:FaceLivenessAlgorithm<FaceDetectorResult>(this.javaClass.simpleName, WEIGHTAGE) {
             override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
-                val result = FaceLivenessResult(this.name)
+                val result = FaceLivenessResult(this.name, weightage)
                 Log.d(this.name, "Processing detected face")
                 //Set the score based on the detection result
                 result.score =
