@@ -110,7 +110,6 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                     }
 
                     this.results.addAll(results)
-                    currentInprogressResults = inProgressResults
                     currentAlgorithimIndex++
                 } else if(inProgressResults.isNotEmpty()) {
                     inProgressResults.forEach{inProgressResult ->
