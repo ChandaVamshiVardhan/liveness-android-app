@@ -214,7 +214,7 @@ class FaceLivenessPipeline(
         val totalStages = stages.size
         val progress = if(currentStageIndex < stages.size) {
             val totalAlgorithms = stages[currentStageIndex].getAlgorithmSize()
-            ((currentStageIndex.toFloat() / totalStages) + (stages[currentStageIndex].currentAlgorithimIndex.toFloat() / (totalStages * totalAlgorithms))) * 100
+            ((currentStageIndex.toFloat() / totalStages) + (stages[currentStageIndex].currentAPICallIndex.toFloat() / (totalStages * totalAlgorithms))) * 100
         } else {
             100f
         }

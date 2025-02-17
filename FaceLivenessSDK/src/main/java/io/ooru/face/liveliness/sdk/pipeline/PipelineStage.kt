@@ -24,20 +24,21 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                                    val multipleFaceDetectedCallback: (() -> Unit)? = null,
                                    val onErrorCallback: ((errorCode: Int, error: String) -> Unit)? = null,
                                    val requiresDetectedImage:Boolean = false,
-                                   val retryCount : Int = 50,
                                    val errorOnRetryLimit: Boolean = true
 
 ) {
     var currentInprogressResults: List<FaceLivenessResult>? = null
-    private val algorithms: MutableList<FaceLivenessAlgorithm<in T>> = mutableListOf()
 
     val spoofDetectionHelper: SpoofDetectionHelper = SpoofDetectionHelper()
     val results:MutableList<FaceLivenessResult> = mutableListOf()
 
     var status: Status = Status.NOT_STARTED
     var errorMessage: String? = null
-    var currentAlgorithimIndex = 0
+    var currentAPICallIndex = 0
     var stageResultPaint = Paint()
+
+    private val apiCalls by lazy { initApiCalls() }
+
 
     init {
         stageResultPaint.apply {
@@ -46,10 +47,9 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
             textAlign = Paint.Align.LEFT
         }
 
-        algorithms. addAll(initAlgorithms())
     }
 
-    abstract fun initAlgorithms(): List<FaceLivenessAlgorithm<in T>>
+    abstract fun initApiCalls(): List<FaceLivenessAPICall<in T>>
 
     open fun execute(imageProxy: ImageProxy, cameraFacing: Int, previousStages: List<PipelineStage<TaskResult>>): Status {
         Log.d("PipelineStage", "Executing stage ${previousStages.size} - $this")
@@ -96,35 +96,35 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     }
 
     fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect: RectF?, context : Context?=null) {
-        if (currentAlgorithimIndex < algorithms.size) {
-            val algorithm = algorithms[currentAlgorithimIndex]
-            algorithm.process(taskResult, imageBytes, canvas,boundingBoxRect, context){results ->
+        if (currentAPICallIndex < apiCalls.size) {
+            val apiCall = apiCalls[currentAPICallIndex]
+            apiCall.process(taskResult, imageBytes, canvas,boundingBoxRect, context){ results ->
                 currentInprogressResults = null
                 val successResults = results.filter { it.status == Status.SUCCESS }
                 val inProgressResults = results.filter { it.status == Status.IN_PROGRESS }
                 if(successResults.isNotEmpty()) {
                     successResults.forEach {successResult ->
-                        if(algorithm.scoresMap.containsKey(successResult.algorithmName).not()) {
-                            algorithm.scoresMap.put(successResult.algorithmName, mutableListOf())
+                        if(apiCall.scoresMap.containsKey(successResult.algorithmName).not()) {
+                            apiCall.scoresMap.put(successResult.algorithmName, mutableListOf())
                         }
-                        algorithm.scoresMap.get(successResult.algorithmName)!!.add(successResult.score)
-                        successResult.score = reduceToSingleScore(algorithm.scoresMap.get(successResult.algorithmName)!!)
+                        apiCall.scoresMap.get(successResult.algorithmName)!!.add(successResult.score)
+                        successResult.score = reduceToSingleScore(apiCall.scoresMap.get(successResult.algorithmName)!!)
                     }
 
                     this.results.addAll(results)
-                    currentAlgorithimIndex++
+                    currentAPICallIndex++
                 } else if(inProgressResults.isNotEmpty()) {
                     inProgressResults.forEach{inProgressResult ->
-                        if(algorithm.scoresMap.containsKey(inProgressResult.algorithmName).not()) {
-                            algorithm.scoresMap.put(inProgressResult.algorithmName, mutableListOf())
+                        if(apiCall.scoresMap.containsKey(inProgressResult.algorithmName).not()) {
+                            apiCall.scoresMap.put(inProgressResult.algorithmName, mutableListOf())
                         }
-                        algorithm.scoresMap.get(inProgressResult.algorithmName)!!.add(inProgressResult.score)
-                        inProgressResult.score = reduceToSingleScore(algorithm.scoresMap.get(inProgressResult.algorithmName)!!)
+                        apiCall.scoresMap.get(inProgressResult.algorithmName)!!.add(inProgressResult.score)
+                        inProgressResult.score = reduceToSingleScore(apiCall.scoresMap.get(inProgressResult.algorithmName)!!)
                     }
 
                     currentInprogressResults = inProgressResults
-                    algorithm.currentRetryIndex++
-                    if(algorithm.currentRetryIndex >= retryCount ) {
+                    apiCall.currentRetryIndex++
+                    if(apiCall.currentRetryIndex >= apiCall.retryCount ) {
                         if(errorOnRetryLimit) {
                             status = Status.ERROR
                             errorMessage = "Waiting time limit reached"
@@ -132,7 +132,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                             // Continuing with whatever score we have
                             this.results.addAll(inProgressResults)
                             inProgressResults.forEach{it.status = Status.SUCCESS}
-                            currentAlgorithimIndex++
+                            currentAPICallIndex++
                         }
                     }
                 }
@@ -187,7 +187,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     }
 
     fun getAlgorithmSize(): Int {
-        return algorithms.size
+        return apiCalls.size
     }
 
     private fun printDebugResults(
@@ -238,4 +238,5 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
            }
        }
     }
+
 }

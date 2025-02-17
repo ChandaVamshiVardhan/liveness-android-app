@@ -3,13 +3,17 @@ package io.ooru.face.liveliness.sdk.pipeline
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
+import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
 
-abstract class FaceLivenessAlgorithm<T>(
-    val name: String,
-    val weightage: Double,
-) {
+abstract class FaceLivenessAPICall<T>(val colored:Boolean = false, var retryCount:Int = 50) {
     var currentRetryIndex: Int = 0
     var scoresMap: MutableMap<String, MutableList<Double>> = mutableMapOf()
+    val algorithms: List<FaceLivenessAlgorithm> = listOf(
+        FaceLivenessAlgorithm.LBPAnalyzer,
+        FaceLivenessAlgorithm.GlintsAnalyzer,
+        FaceLivenessAlgorithm.ReflectionsAnalyzer,
+        FaceLivenessAlgorithm.ShadowAnalyzer
+    )
     abstract fun process(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect:RectF? = null,
                          context : Context?=null, resultsConsumer: (List<FaceLivenessResult>) -> Unit)
 }
