@@ -12,6 +12,7 @@ import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.components.containers.Category
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
+import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
@@ -60,13 +61,12 @@ class SmileAnalyzer(
     }
 
 
-    override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceLandmarkerResult>> {
-        class SmileAnalyzerAlgorithim:FaceLivenessAlgorithm<FaceLandmarkerResult>(this.javaClass.simpleName,
-            WEIGHTAGE
-        ) {
+    override fun initApiCalls(): List<FaceLivenessAPICall<in FaceLandmarkerResult>> {
+        class SmileAnalyzerAlgorithim:FaceLivenessAPICall<FaceLandmarkerResult>() {
             override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
-                val result = FaceLivenessResult(this.name, weightage)
-                Log.d(this.name, "Processing detected face")
+                val name = FaceLivenessAlgorithm.SmileDetection.name
+                val result = FaceLivenessResult(name, FaceLivenessAlgorithm.SmileDetection.weightage)
+                Log.d(name, "Processing detected face")
                 //Set the score based on
                 result.score = getSmileScore(taskResult)?.toDouble().also { score ->
                     if (score == null) {

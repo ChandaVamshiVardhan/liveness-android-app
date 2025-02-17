@@ -24,15 +24,12 @@ import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
-import io.ooru.face.liveliness.sdk.pipeline.ColorAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.FaceDetector
 import io.ooru.face.liveliness.sdk.pipeline.SmileAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessResult
-import io.ooru.face.liveliness.sdk.pipeline.GlintAnalyzer
-import io.ooru.face.liveliness.sdk.pipeline.LBPAnalyzer
+import io.ooru.face.liveliness.sdk.pipeline.CombinedSpoofDetectionAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.PipelineStage
-import io.ooru.face.liveliness.sdk.pipeline.ShadowAnalyzer
 import io.ooru.face.liveness.app.MainViewModel
 import io.ooru.face.liveness.app.OverlayView
 import io.ooru.face.liveness.app.R
@@ -184,33 +181,20 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                         ::handleMultipleFacesDetected,
                         ::handleErrorOccurred
                     ),
-                    LBPAnalyzer(
+                    CombinedSpoofDetectionAnalyzer(
                         faceLandmarkerHelper,
                         faceDetectorHelper,
                         ::handleFaceNotDetected,
                         ::handleMultipleFacesDetected,
                         ::handleErrorOccurred
                     ),
-                    ShadowAnalyzer(
+                    CombinedSpoofDetectionAnalyzer(
                         faceLandmarkerHelper,
                         faceDetectorHelper,
                         ::handleFaceNotDetected,
                         ::handleMultipleFacesDetected,
-                        ::handleErrorOccurred
-                    ),
-                    ColorAnalyzer(
-                        faceLandmarkerHelper,
-                        faceDetectorHelper,
-                        ::handleFaceNotDetected,
-                        ::handleMultipleFacesDetected,
-                        ::handleErrorOccurred
-                    ),
-                    GlintAnalyzer(
-                        faceLandmarkerHelper,
-                        faceDetectorHelper,
-                        ::handleFaceNotDetected,
-                        ::handleMultipleFacesDetected,
-                        ::handleErrorOccurred
+                        ::handleErrorOccurred,
+                        colorBased = true
                     )
                 ) as List<PipelineStage<in TaskResult>>,
                 ::handleFaceLivessResult

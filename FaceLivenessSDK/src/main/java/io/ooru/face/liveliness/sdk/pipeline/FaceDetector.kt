@@ -7,6 +7,7 @@ import android.util.Log
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
+import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
@@ -27,11 +28,12 @@ class FaceDetector(
         private const val WEIGHTAGE = 0.2
     }
 
-    override fun initAlgorithms(): List<FaceLivenessAlgorithm<in FaceDetectorResult>> {
-        class FaceDetectorAlgorithim:FaceLivenessAlgorithm<FaceDetectorResult>(this.javaClass.simpleName, WEIGHTAGE) {
+    override fun initApiCalls(): List<FaceLivenessAPICall<in FaceDetectorResult>> {
+        class FaceDetectorAlgorithim:FaceLivenessAPICall<FaceDetectorResult>() {
             override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?, bundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
-                val result = FaceLivenessResult(this.name, weightage)
-                Log.d(this.name, "Processing detected face")
+                val name = FaceLivenessAlgorithm.FaceDetection.name
+                val result = FaceLivenessResult(name, FaceLivenessAlgorithm.FaceDetection.weightage)
+                Log.d(name, "Processing detected face")
                 //Set the score based on the detection result
                 result.score =
                     taskResult.detections()

@@ -1,6 +1,8 @@
 package io.ooru.face.liveliness.sdk.helper
 
 import android.util.Log
+import io.ooru.face.liveliness.sdk.pipeline.alg.Color
+import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -8,24 +10,23 @@ import org.json.JSONObject
 import java.io.IOException
 
 
+private const val SCORE = "Score"
+
+private const val THRESHOLD = "Threshold"
+
 class SpoofDetectionHelper {
-    companion object {
-        const val LBP_ALGORITHM = "LBP Algorithm"
-        const val SHADOW_ANALYSIS = "shadow_analysis"
-        const val GLINTS = "Glints"
-        const val REFLECTIONS = "Reflections"
-    }
 
     private val client = OkHttpClient()
 
-    fun detectSpoof(baseUrl: String?, imageBytes: ByteArray, callback: (ApiResult) -> Unit) {
-        makeSpoofDetectionApiCall(imageBytes, "$baseUrl/detect-spoof/", listOf(LBP_ALGORITHM), { ls -> callback(ls[0])})
+    fun detectSpoof(baseUrl: String?, imageBytes: ByteArray, algorithms:List<FaceLivenessAlgorithm>, color:Color?=null, callback: (List<ApiResult>) -> Unit) {
+        makeSpoofDetectionApiCall(imageBytes, "$baseUrl/detect-spoof/", algorithms, color, callback)
     }
 
     private fun makeSpoofDetectionApiCall(
         imageBytes: ByteArray,
         url: String,
-        algorithmNames: List<String>,
+        algorithm: List<FaceLivenessAlgorithm>,
+        color: Color?,
         callback: (List<ApiResult>) -> Unit
     ) {
         val requestBody = MultipartBody.Builder()
@@ -36,13 +37,23 @@ class SpoofDetectionHelper {
                 imageBytes.toRequestBody("image/jpeg".toMediaType())
             )
             .build()
+        if (color != null) {
+            Log.d("CombinedSpoofDetectorApiCall", "Showing colored shape")
+        }
 
-        val request = Request.Builder()
+        val requestBuilder = Request.Builder()
             .url(url)
             .post(requestBody)
             .addHeader("accept", "application/json")
-            .build()
 
+        if(color != null) {
+            //Add query param  color
+            val (r, g, b) = color
+            requestBuilder.url(url + "?color=${r},${g},${b}")
+        }
+
+        val request = requestBuilder.build()
+        Log.d("SpoofDetectionHelper", "Making HTTP request to ${request.url}")
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 Log.e("SpoofDetectionHelper", "Error making HTTP request", e)
@@ -51,12 +62,12 @@ class SpoofDetectionHelper {
             override fun onResponse(call: Call, response: Response) {
                 if (response.isSuccessful) {
                     response.body?.string()?.let { responseBody ->
-                        val results = algorithmNames.map {
-                            val jsonResponse = JSONObject(responseBody).getJSONObject(it)
-                            val score = jsonResponse.getDouble("score")
-                            val threshold = jsonResponse.getDouble("threshold")
-                            Log.d("SpoofDetectionHelper", "Score: $score, Threshold: $threshold")
-                            ApiResult(it, score, threshold)
+                        val results = algorithm.map {
+                            val jsonResponse = JSONObject(responseBody).getJSONObject(it.name)
+                            val score = jsonResponse.getDouble(SCORE)
+                            val threshold = jsonResponse.getDouble(THRESHOLD)
+                            Log.d("SpoofDetectionHelper", "${it.name} :: Score: $score, Threshold: $threshold")
+                            ApiResult(it.name, score, threshold)
                         }
                         callback(results)
                     }
@@ -65,14 +76,6 @@ class SpoofDetectionHelper {
                 }
             }
         })
-    }
-
-    fun analyseFaceShadows(baseUrl: String?, imageBytes: ByteArray, callback: (ApiResult) -> Unit) {
-        makeSpoofDetectionApiCall(imageBytes, "$baseUrl/analyze-shadows/", listOf(SHADOW_ANALYSIS), { ls -> callback(ls[0])})
-    }
-
-    fun analyseGlintsAndReflections(baseUrl: String?, imageBytes: ByteArray, callback: (List<ApiResult>) -> Unit) {
-        makeSpoofDetectionApiCall(imageBytes, "$baseUrl/detect-glints/", listOf(GLINTS, REFLECTIONS), callback)
     }
 
     data class ApiResult(val name: String, val score: Double, val threshold: Double)
