@@ -2,6 +2,8 @@ package io.ooru.face.liveliness.sdk.pipeline
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.util.Log
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
@@ -39,16 +41,28 @@ class ColorAnalyzer(
         ) {
             var currentFrameCount = 0
 
-            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
+            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?,  context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
                 val result = FaceLivenessResult(this.name, weightage)
                 Log.d(this.name, "Processing detected face")
                 currentFrameCount++
                 //Show the this.color on the canvas with 90 % opacity all over the screen
-                canvas?.drawColor(when(this.color) {
-                    is Color.Red -> 0xEFFF0000.toInt()
-                    is Color.Green -> 0xEF00FF00.toInt()
-                    is Color.Blue -> 0xEF0000FF.toInt()
-                })
+                if(canvas != null && boundingBoxRect != null) {
+                    // Draw 90% opaque white background all over the screen
+                    val paint = Paint().apply {
+                        color = when(this@ColorAnalyzerAlgorithim.color) {
+                            is Color.Red -> 0xEFFF0000.toInt()
+                            is Color.Green -> 0xEF00FF00.toInt()
+                            is Color.Blue -> 0xEF0000FF.toInt()
+                        }
+                        style = Paint.Style.FILL
+                    }
+
+                    canvas.drawRect(0f, 0f, canvas.width.toFloat(), canvas.height.toFloat(), paint)
+
+                    // Clear the oval shape area
+                    paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+                    canvas.drawOval(boundingBoxRect, paint)
+                }
 
                 if (currentFrameCount > SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING) {
                     imageBytes?.let {

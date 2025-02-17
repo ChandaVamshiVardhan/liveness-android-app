@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.util.Log
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageProxy
@@ -94,10 +95,10 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         return "${this.javaClass.simpleName}(detectionType=$detectionType, status=$status, errorMessage=$errorMessage)"
     }
 
-    fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null,  context : Context?=null) {
+    fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect: RectF?, context : Context?=null) {
         if (currentAlgorithimIndex < algorithms.size) {
             val algorithm = algorithms[currentAlgorithimIndex]
-            algorithm.process(taskResult, imageBytes, canvas, context, {results ->
+            algorithm.process(taskResult, imageBytes, canvas,boundingBoxRect, context){results ->
                 currentInprogressResults = null
                 val successResults = results.filter { it.status == Status.SUCCESS }
                 val inProgressResults = results.filter { it.status == Status.IN_PROGRESS }
@@ -141,7 +142,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                     status = Status.ERROR
                     errorMessage = errorResult.errorMessage
                 }
-            })
+            }
         } else {
             if(status == Status.IN_PROGRESS) {
                 if(results.all{it.status == Status.SUCCESS}) {

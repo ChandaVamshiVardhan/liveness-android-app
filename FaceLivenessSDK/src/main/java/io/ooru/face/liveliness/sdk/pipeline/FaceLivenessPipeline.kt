@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.util.Log
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.tasks.core.TaskResult
@@ -157,17 +158,18 @@ class FaceLivenessPipeline(
         taskResult: TaskResult,
         imageBytes: ByteArray?,
         canvas: Canvas? = null,
+        boundingBoxRect: RectF? = null,
         context: Context? = null,
         showDebuggingAnnotations: Boolean = false
     ) {
         if(isEnded) return
         if(stages[currentStageIndex].detectionType == FaceDetectionType.LANDMARKS_BASED) {
             if(taskResult is FaceLandmarkerResult) {
-                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceLandmarkerResult, imageBytes, canvas, context)
+                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceLandmarkerResult, imageBytes, canvas, boundingBoxRect, context)
             }
         } else {
             if(taskResult is FaceDetectorResult) {
-                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceDetectorResult, imageBytes, canvas, context)
+                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceDetectorResult, imageBytes, canvas, boundingBoxRect, context)
             }
         }
         var lastY = 0F

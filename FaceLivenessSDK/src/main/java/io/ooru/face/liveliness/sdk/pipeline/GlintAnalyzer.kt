@@ -2,6 +2,7 @@ package io.ooru.face.liveliness.sdk.pipeline
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.RectF
 import android.util.Log
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
@@ -36,7 +37,7 @@ class GlintAnalyzer(
         class GlintAnalyzerAlgorithim:FaceLivenessAlgorithm<FaceDetectorResult>(this.javaClass.simpleName,
             WEIGHTAGE
         ) {
-            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?,  context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
+            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
                 Log.d(this.name, "Processing detected face")
 
                 imageBytes?.let {

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.Log
 import android.widget.Toast
@@ -63,7 +64,7 @@ class SmileAnalyzer(
         class SmileAnalyzerAlgorithim:FaceLivenessAlgorithm<FaceLandmarkerResult>(this.javaClass.simpleName,
             WEIGHTAGE
         ) {
-            override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
+            override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
                 val result = FaceLivenessResult(this.name, weightage)
                 Log.d(this.name, "Processing detected face")
                 //Set the score based on

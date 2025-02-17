@@ -139,6 +139,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                     result,
                     croppedImageBytes,
                     canvas,
+                    getBoundingBoxRect(),
                     context,
                     showDebuggingAnnotations
                 )
@@ -149,6 +150,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                     result as FaceLandmarkerResult,
                     null,
                     canvas,
+                    getBoundingBoxRect(),
                     context,
                     showDebuggingAnnotations
                 )
@@ -157,6 +159,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                     result as FaceDetectorResult,
                     null,
                     canvas,
+                    getBoundingBoxRect(),
                     context,
                     showDebuggingAnnotations
                 )
@@ -261,9 +264,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     }
 
     private fun drawBoundingBox(canvas: Canvas) {
-        val (left, right) = getBoundingBoxLeftAndRight()
-        val (top, bottom) = getBoundingBoxTopAndBottom()
-        val rect = RectF(left, top, right, bottom)
+        val rect = getBoundingBoxRect()
 
         // Draw 90% opaque white background all over the screen
         val paint = Paint().apply {
@@ -279,6 +280,13 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         // Reset Xfermode
         paint.xfermode = null
         canvas.drawOval(rect, boundingBoxPaint)
+    }
+
+    private fun getBoundingBoxRect(): RectF {
+        val (left, right) = getBoundingBoxLeftAndRight()
+        val (top, bottom) = getBoundingBoxTopAndBottom()
+        val rect = RectF(left, top, right, bottom)
+        return rect
     }
 
     private fun getBoundingBoxLeftAndRight(): Pair<Float, Float> {
@@ -553,8 +561,8 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     companion object {
         private const val LANDMARK_STROKE_WIDTH = 8F
         private const val BOUNDING_BOX_STROKE_WIDTH = 10F
-        private const val BOUNDING_BOX_WIDTH =825F
-        private const val BOUNDING_BOX_HEIGHT = 1100F
+        private const val BOUNDING_BOX_WIDTH =900F
+        private const val BOUNDING_BOX_HEIGHT = 1200F
         private const val TEXT_SIZE = 80F
         private const val TAG = "Face Landmarker Overlay"
     }
