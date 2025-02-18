@@ -13,7 +13,6 @@ import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
-import java.util.concurrent.CountDownLatch
 
 class FaceLivenessPipeline(
     private val stages: List<PipelineStage<in TaskResult>>,
@@ -24,7 +23,7 @@ class FaceLivenessPipeline(
     }
     private var isEnded : Boolean = false
     private var currentStageIndex: Int = 0
-    private val allLatches : MutableList<CountDownLatch> = mutableListOf()
+    var finalResult: FaceLivenessResult? = null
 
     val progressBarPaint = Paint().apply {
         color = Color.rgb(42, 200, 42)
@@ -189,20 +188,12 @@ class FaceLivenessPipeline(
             canvas?. let{ drawProgress(it) }
             if(currentStageIndex >= stages.size) {
                 isEnded = true
-                val finalResult = calculateFaceLivenessResult()
-                if(showDebuggingAnnotations && canvas != null) {
+
+                finish()
+                if(showDebuggingAnnotations && canvas != null && finalResult != null) {
                     val lastStage = stages[stages.size - 1]
-                    lastStage.printDebugResults(canvas, finalResult, lastY, lastStage.stageResultPaint)
+                    lastStage.printDebugResults(canvas, finalResult!!, lastY, lastStage.stageResultPaint)
                 }
-                //Show toast of the result
-                val res = if(finalResult.status == Status.ERROR)
-                    finalResult.errorMessage
-                else
-                    finalResult.faceResult
-
-                Log.d("FaceLivenessPipeline", "Face Liveness Result: $res")
-
-                resultConsumer(finalResult)
                 Log.d("FaceLivenessPipeline", "Pipeline ended")
             }
         } else if(stages[currentStageIndex].status == Status.ERROR) {
@@ -211,6 +202,20 @@ class FaceLivenessPipeline(
             }
         } else {
             canvas?. let{ drawProgress(it) }
+        }
+    }
+
+    private fun finish() {
+        finalResult = calculateFaceLivenessResult()
+        finalResult?. let {
+            //Show toast of the result
+            val res = if (it.status == Status.ERROR)
+                it.errorMessage
+            else
+                it.faceResult
+
+            Log.d("FaceLivenessPipeline", "Face Liveness Result: $res")
+            resultConsumer(it)
         }
     }
 

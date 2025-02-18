@@ -85,8 +85,14 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     override fun draw(canvas: Canvas) {
         super.draw(canvas)
 
-        // Draw the oval-shaped bounding box
-        drawBoundingBox(canvas)
+        if (faceLivenessPipeline?.isEnded() == true) {
+            clear()
+            drawFinalisingState(canvas, "Face Liveness Score Calculated")
+            return
+        } else {
+            // Draw the oval-shaped bounding box
+            drawBoundingBox(canvas)
+        }
 
         // Clear previous drawings if results exist but have no face landmarks
         if (results?.isEmpty() == true
@@ -118,6 +124,26 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                 }
             }
         }
+    }
+
+    fun drawFinalisingState(canvas: Canvas?, message: String) {
+        //Show white color all over the screen and also show the text "Calculating Face Liveness Score" in the center of the screen
+        val paint = Paint().apply {
+            color = Color.WHITE
+            style = Paint.Style.FILL
+        }
+        canvas?.drawRect(0f, 0f, canvas.width.toFloat(), canvas.height.toFloat(), paint)
+        val textPaint = Paint().apply {
+            color = Color.BLACK
+            textSize = 40.0f
+            textAlign = Paint.Align.CENTER
+            textScaleX = 1.0f
+        }
+        canvas?.drawText(message, canvas.width / 2.0f, canvas.height / 2.0f, textPaint)
+
+        // Invalidate the view to trigger a redraw
+        (canvas as? View)?.invalidate()
+
     }
 
     private fun handleOnFaceDetected(

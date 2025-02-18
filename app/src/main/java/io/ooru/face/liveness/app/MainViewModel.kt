@@ -25,6 +25,8 @@ class MainViewModel : ViewModel() {
 
     private var _showDebuggingAnnotations: Boolean = false
 
+    private var _saveResults: Boolean = false
+
     private var _desiredFPS: Int = DEFAULT_FPS
 
     private var _delegate: Int = FaceLandmarkerHelper.DELEGATE_CPU
@@ -52,6 +54,8 @@ class MainViewModel : ViewModel() {
 
     val desiredFPS: Int get() = _desiredFPS
 
+    val saveResults:Boolean get() = _saveResults
+
     fun setDelegate(delegate: Int) {
         _delegate = delegate
     }
@@ -75,6 +79,10 @@ class MainViewModel : ViewModel() {
 
     fun setDesiredFPS(fps: Int) {
         _desiredFPS = fps
+    }
+
+    fun setSaveResults(saveResults: Boolean) {
+        _saveResults = saveResults
     }
 
     companion object {

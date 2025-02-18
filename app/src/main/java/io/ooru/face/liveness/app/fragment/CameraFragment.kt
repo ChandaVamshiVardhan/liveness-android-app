@@ -349,6 +349,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             lastProcessedTime = currentTime
 
             if (faceLivenessPipeline.isEnded()) {
+                overlayView.clear()
                 imageProxy.close()
                 return
             }

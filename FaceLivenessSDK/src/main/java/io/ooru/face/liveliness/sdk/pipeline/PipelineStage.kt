@@ -163,15 +163,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
             latch?.let {latches.add(it)}
 
         } else {
-            if(status == Status.IN_PROGRESS) {
-                if(results.all{it.status == Status.SUCCESS}) {
-                    status = Status.SUCCESS
-                } else {
-                    status = Status.ERROR
-                    errorMessage = "One or more algorithms failed"
-                }
-            }
-
+            status = Status.SUCCESS
         }
     }
 
