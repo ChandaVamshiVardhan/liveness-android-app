@@ -16,6 +16,7 @@ import io.ooru.face.liveliness.sdk.helper.SpoofDetectionHelper
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
+import java.util.concurrent.CountDownLatch
 
 abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                                    private val faceLandmarkerHelper: FaceLandmarkerHelper,
@@ -27,6 +28,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                                    val errorOnRetryLimit: Boolean = true
 
 ) {
+    val latches: MutableList<CountDownLatch> = mutableListOf()
     var currentInprogressResults: List<FaceLivenessResult>? = null
 
     val spoofDetectionHelper: SpoofDetectionHelper = SpoofDetectionHelper()
@@ -98,7 +100,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect: RectF?, context : Context?=null) {
         if (currentAPICallIndex < apiCalls.size) {
             val apiCall = apiCalls[currentAPICallIndex]
-            apiCall.process(taskResult, imageBytes, canvas,boundingBoxRect, context){ results ->
+            val (status, latch) = apiCall.process(taskResult, imageBytes, canvas,boundingBoxRect, context){ results ->
                 currentInprogressResults = null
                 val successResults = results.filter { it.status == Status.SUCCESS }
                 val inProgressResults = results.filter { it.status == Status.IN_PROGRESS }
@@ -112,7 +114,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                     }
 
                     this.results.addAll(results)
-                    currentAPICallIndex++
+
                 } else if(inProgressResults.isNotEmpty()) {
                     inProgressResults.forEach{inProgressResult ->
                         if(apiCall.scoresMap.containsKey(inProgressResult.algorithmName).not()) {
@@ -123,16 +125,12 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                     }
 
                     currentInprogressResults = inProgressResults
-                    apiCall.currentRetryIndex++
+
                     if(apiCall.currentRetryIndex >= apiCall.retryCount ) {
-                        if(errorOnRetryLimit) {
-                            status = Status.ERROR
-                            errorMessage = "Waiting time limit reached"
-                        } else {
+                        if(!errorOnRetryLimit) {
                             // Continuing with whatever score we have
-                            this.results.addAll(inProgressResults)
                             inProgressResults.forEach{it.status = Status.SUCCESS}
-                            currentAPICallIndex++
+                            this.results.addAll(inProgressResults)
                         }
                     }
                 }
@@ -143,6 +141,27 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                     errorMessage = errorResult.errorMessage
                 }
             }
+
+            if(status == Status.SUCCESS) {
+                currentAPICallIndex++
+            } else if (status == Status.IN_PROGRESS) {
+                apiCall.currentRetryIndex++
+                if(apiCall.currentRetryIndex >= apiCall.retryCount ) {
+                    if(errorOnRetryLimit) {
+                        this.status = Status.ERROR
+                        errorMessage = "Waiting time limit reached"
+                    }else {
+                        // Continuing with whatever score we have
+                        currentAPICallIndex++
+                    }
+                }
+            }
+            if (status == Status.ERROR) {
+                this.status = Status.ERROR
+                errorMessage = "Error in ${apiCall.javaClass.simpleName}"
+            }
+            latch?.let {latches.add(it)}
+
         } else {
             if(status == Status.IN_PROGRESS) {
                 if(results.all{it.status == Status.SUCCESS}) {

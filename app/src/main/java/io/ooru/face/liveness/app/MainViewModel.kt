@@ -78,6 +78,6 @@ class MainViewModel : ViewModel() {
     }
 
     companion object {
-        val DEFAULT_FPS = 2
+        val DEFAULT_FPS = 10
     }
 }

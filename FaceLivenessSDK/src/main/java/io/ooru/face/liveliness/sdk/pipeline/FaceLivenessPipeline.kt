@@ -13,6 +13,7 @@ import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
+import java.util.concurrent.CountDownLatch
 
 class FaceLivenessPipeline(
     private val stages: List<PipelineStage<in TaskResult>>,
@@ -23,6 +24,7 @@ class FaceLivenessPipeline(
     }
     private var isEnded : Boolean = false
     private var currentStageIndex: Int = 0
+    private val allLatches : MutableList<CountDownLatch> = mutableListOf()
 
     val progressBarPaint = Paint().apply {
         color = Color.rgb(42, 200, 42)
@@ -91,6 +93,9 @@ class FaceLivenessPipeline(
                 return faceLivenessResult
             }
             if(it.status == Status.SUCCESS) {
+                it.latches.forEach { latch ->
+                    latch.await()
+                }
                 it.calculateResult()
                 faceLivenessResult.score += it.score()
             }

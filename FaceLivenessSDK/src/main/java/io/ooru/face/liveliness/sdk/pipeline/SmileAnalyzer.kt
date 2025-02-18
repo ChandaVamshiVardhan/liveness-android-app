@@ -15,6 +15,7 @@ import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
+import java.util.concurrent.CountDownLatch
 
 class SmileAnalyzer(
     faceLandmarkerHelper: FaceLandmarkerHelper,
@@ -63,7 +64,7 @@ class SmileAnalyzer(
 
     override fun initApiCalls(): List<FaceLivenessAPICall<in FaceLandmarkerResult>> {
         class SmileAnalyzerAlgorithim:FaceLivenessAPICall<FaceLandmarkerResult>() {
-            override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
+            override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?> {
                 val name = FaceLivenessAlgorithm.SmileDetection.name
                 val result = FaceLivenessResult(name, FaceLivenessAlgorithm.SmileDetection.weightage)
                 Log.d(name, "Processing detected face")
@@ -86,7 +87,8 @@ class SmileAnalyzer(
                     canvas?.drawText("Smile Please", canvas.width / 2.0f, canvas.height / 2.0f, smilePleaseText)
                 }
 
-                return resultsConsumer(listOf(result))
+                resultsConsumer(listOf(result))
+                return Pair<Status, CountDownLatch?>(result.status, null)
             }
         }
         return listOf(SmileAnalyzerAlgorithim())

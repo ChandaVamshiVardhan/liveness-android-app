@@ -10,6 +10,7 @@ import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
+import java.util.concurrent.CountDownLatch
 
 
 class FaceDetector(
@@ -30,7 +31,7 @@ class FaceDetector(
 
     override fun initApiCalls(): List<FaceLivenessAPICall<in FaceDetectorResult>> {
         class FaceDetectorAlgorithim:FaceLivenessAPICall<FaceDetectorResult>() {
-            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?, bundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit) {
+            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?, bundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?> {
                 val name = FaceLivenessAlgorithm.FaceDetection.name
                 val result = FaceLivenessResult(name, FaceLivenessAlgorithm.FaceDetection.weightage)
                 Log.d(name, "Processing detected face")
@@ -46,7 +47,8 @@ class FaceDetector(
                             }
                         } ?: 0.0
                 Log.d("FaceDetection", "Face detection score: $result.score" )
-                return resultsConsumer(listOf(result))
+                resultsConsumer(listOf(result))
+                return Pair<Status, CountDownLatch?>(result.status, null)
             }
         }
         return listOf(FaceDetectorAlgorithim())

@@ -8,6 +8,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
 
 
 private const val SCORE = "Score"
@@ -18,8 +19,10 @@ class SpoofDetectionHelper {
 
     private val client = OkHttpClient()
 
-    fun detectSpoof(baseUrl: String?, imageBytes: ByteArray, algorithms:List<FaceLivenessAlgorithm>, color:Color?=null, callback: (List<ApiResult>) -> Unit) {
-        makeSpoofDetectionApiCall(imageBytes, "$baseUrl/detect-spoof/", algorithms, color, callback)
+    fun detectSpoof(baseUrl: String?, imageBytes: ByteArray, algorithms: List<FaceLivenessAlgorithm>, color: Color? = null, callback: (List<ApiResult>) -> Unit): CountDownLatch {
+        val latch = CountDownLatch(1)
+        makeSpoofDetectionApiCall(imageBytes, "$baseUrl/detect-spoof/", algorithms, color, callback, latch)
+        return latch
     }
 
     private fun makeSpoofDetectionApiCall(
@@ -27,7 +30,8 @@ class SpoofDetectionHelper {
         url: String,
         algorithm: List<FaceLivenessAlgorithm>,
         color: Color?,
-        callback: (List<ApiResult>) -> Unit
+        callback: (List<ApiResult>) -> Unit,
+        latch: CountDownLatch
     ) {
         val requestBody = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
@@ -46,8 +50,8 @@ class SpoofDetectionHelper {
             .post(requestBody)
             .addHeader("accept", "application/json")
 
-        if(color != null) {
-            //Add query param  color
+        if (color != null) {
+            // Add query param color
             val (r, g, b) = color
             requestBuilder.url(url + "?color=${r},${g},${b}")
         }
@@ -57,6 +61,7 @@ class SpoofDetectionHelper {
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 Log.e("SpoofDetectionHelper", "Error making HTTP request", e)
+                latch.countDown()
             }
 
             override fun onResponse(call: Call, response: Response) {
@@ -74,6 +79,7 @@ class SpoofDetectionHelper {
                 } else {
                     Log.e("SpoofDetectionHelper", "HTTP error code: ${response.code}")
                 }
+                latch.countDown()
             }
         })
     }

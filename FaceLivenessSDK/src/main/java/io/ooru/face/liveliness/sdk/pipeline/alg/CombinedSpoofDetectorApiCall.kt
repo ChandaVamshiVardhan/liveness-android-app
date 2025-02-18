@@ -12,6 +12,8 @@ import io.ooru.face.liveliness.sdk.R
 import io.ooru.face.liveliness.sdk.helper.SpoofDetectionHelper
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessAPICall
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessResult
+import io.ooru.face.liveliness.sdk.pipeline.constants.Status
+import java.util.concurrent.CountDownLatch
 
 class CombinedSpoofDetectorApiCall(
     private val color: Color?,
@@ -28,7 +30,7 @@ class CombinedSpoofDetectorApiCall(
         boundingBoxRect: RectF?,
         context: Context?,
         resultsConsumer: (List<FaceLivenessResult>) -> Unit
-    ) {
+    ): Pair<Status, CountDownLatch?> {
         Log.d("CombinedSpoofDetectorApiCall", "Processing detected face")
         currentFrameCount++
 
@@ -40,7 +42,7 @@ class CombinedSpoofDetectorApiCall(
         if (currentFrameCount > skipFramesCountBeforeProcessing) {
             imageBytes?.let {
                 val baseUrl = context?.getString(R.string.base_url)
-                spoofDetectionHelper.detectSpoof(baseUrl, it, algorithms, color) { apiResults ->
+                val latch = spoofDetectionHelper.detectSpoof(baseUrl, it, algorithms, color) { apiResults ->
                     val results = apiResults.map {
                         FaceLivenessAlgorithm.getAlgorithm(it.name)?.let { algorithm ->
                             val result = FaceLivenessResult(algorithm.name, algorithm.weightage)
@@ -53,8 +55,10 @@ class CombinedSpoofDetectorApiCall(
                     }.filterNotNull()
                     resultsConsumer(results)
                 }
+                return Pair(Status.IN_PROGRESS, latch)
             }
         }
+        return Pair(Status.IN_PROGRESS, null)
     }
 
     private fun showColoredShape(canvas: Canvas?, boundingBoxRect: RectF?) {

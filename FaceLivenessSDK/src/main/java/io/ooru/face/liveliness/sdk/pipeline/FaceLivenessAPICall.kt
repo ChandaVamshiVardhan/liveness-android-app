@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
 import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
+import io.ooru.face.liveliness.sdk.pipeline.constants.Status
+import java.util.concurrent.CountDownLatch
 
 abstract class FaceLivenessAPICall<T>(val colored:Boolean = false, var retryCount:Int = 50) {
     var currentRetryIndex: Int = 0
@@ -15,5 +17,5 @@ abstract class FaceLivenessAPICall<T>(val colored:Boolean = false, var retryCoun
         FaceLivenessAlgorithm.ShadowAnalyzer
     )
     abstract fun process(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect:RectF? = null,
-                         context : Context?=null, resultsConsumer: (List<FaceLivenessResult>) -> Unit)
+                         context : Context?=null, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?>
 }
