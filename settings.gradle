@@ -27,6 +27,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "OORU Face Liveness SDK"
+rootProject.name = "BioChq Face Liveness SDK"
 include ':app'
 include ':FaceLivenessSDK'

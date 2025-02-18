@@ -15,9 +15,9 @@
     ~ limitations under the License.
 -->
 <resources>
-    <string name="app_name">OORU Face-Liveness</string>
+    <string name="app_name">BioChq Face-Liveness</string>
 
-    <string name="media_pipe">OORU Face-Liveness</string>
+    <string name="media_pipe">BioChq Face-Liveness</string>
 
     <string name="alt_bottom_sheet_chevron">Bottom sheet expandable indicator</string>
 
