@@ -26,4 +26,5 @@ class InitialFragment : Fragment() {
             findNavController().navigate(R.id.action_initialFragment_to_cameraFragment)
         }
     }
+
 }

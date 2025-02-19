@@ -8,7 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        minSdk = 24
+        minSdk = 26
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
@@ -61,5 +61,7 @@ dependencies {
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
 
     implementation("com.squareup.okhttp3:okhttp:4.11.0")
+
+    implementation("com.opencsv:opencsv:4.1")
 
 }

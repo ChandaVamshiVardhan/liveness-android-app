@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
@@ -26,12 +27,12 @@ import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
+import io.ooru.face.liveliness.sdk.pipeline.CombinedSpoofDetectionAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.FaceDetector
-import io.ooru.face.liveliness.sdk.pipeline.SmileAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessResult
-import io.ooru.face.liveliness.sdk.pipeline.CombinedSpoofDetectionAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.PipelineStage
+import io.ooru.face.liveliness.sdk.pipeline.SmileAnalyzer
 import io.ooru.face.liveness.app.MainViewModel
 import io.ooru.face.liveness.app.OverlayView
 import io.ooru.face.liveness.app.R
@@ -520,5 +521,16 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             faceLivenessPipeline.onError(errorCode, error)
 
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setHasOptionsMenu(true)
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu) {
+        super.onPrepareOptionsMenu(menu)
+        val exportMenuItem = menu.findItem(R.id.action_export)
+        exportMenuItem?.isVisible = false
     }
 }

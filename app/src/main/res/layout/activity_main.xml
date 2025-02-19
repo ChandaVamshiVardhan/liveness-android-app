@@ -47,9 +47,9 @@
             android:padding="0dp"
             android:layout_margin="0dp"
             >
-            <include layout="@layout/ooru_banner_view" />
 
         </androidx.appcompat.widget.Toolbar>
+        <include layout="@layout/ooru_banner_view" />
 
         <!--<com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/navigation"
