@@ -37,6 +37,8 @@ import io.ooru.face.liveness.app.OverlayView
 import io.ooru.face.liveness.app.R
 import io.ooru.face.liveness.app.databinding.FragmentCameraBinding
 import io.ooru.face.liveness.app.db.FaceLivenessResultDatabaseHelper
+import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -230,14 +232,40 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             //Save allResults to a sqlite table
             context?. let {
                 val transactionId = UUID.randomUUID().toString()
-                saveToTable(it, allResults, transactionId)
-                //saveDetectedImage(it, transactionId)
+                val imageFilePath = saveDetectedImage(it, transactionId)
+                saveToTable(it, allResults, transactionId, imageFilePath)
             }
         }
 
     }
 
-    private fun saveToTable(context: Context, allResults: List<FaceLivenessResult>, transactionId:String) {
+    private fun saveDetectedImage(context: Context, transactionId: String): String? {
+        // Store inside a folder "face_liveness/detected_images"
+        val dirPath = File(context.getExternalFilesDir(null), "face_liveness/detected_images")
+        if (!dirPath.exists()) {
+            dirPath.mkdirs()
+        }
+
+        val imageFileName = "face_liveness_$transactionId.png"
+        val imageFile = File(dirPath, imageFileName)
+        if (imageFile.exists()) {
+            imageFile.delete()
+        }
+        val imageByteArray = overlayView.faceImageBytesWithMaxScore
+        imageByteArray?.let {
+            try {
+                val fileOutputStream = FileOutputStream(imageFile)
+                fileOutputStream.write(imageByteArray)
+                fileOutputStream.close()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error saving image file: $e")
+            }
+        }
+        return imageFile.path
+    }
+
+    private fun saveToTable(context: Context, allResults: List<FaceLivenessResult>, transactionId:String, imageFileName:String?) {
+
         val dbHelper = FaceLivenessResultDatabaseHelper(context)
         val db = dbHelper.writableDatabase
 
@@ -252,6 +280,9 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 put(FaceLivenessResultDatabaseHelper.COLUMN_STATUS, result.status.toString())
                 put(FaceLivenessResultDatabaseHelper.COLUMN_TIMESTAMP, result.timestamp)
                 put(FaceLivenessResultDatabaseHelper.COLUMN_TRANSACTION_ID, transactionId)
+                if(result == faceLivenessPipeline.finalResult && imageFileName != null) {
+                    put(FaceLivenessResultDatabaseHelper.COLUMN_IMAGE_FILE, imageFileName)
+                }
             }
             db.insert(FaceLivenessResultDatabaseHelper.TABLE_NAME, null, values)
         }

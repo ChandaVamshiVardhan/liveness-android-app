@@ -47,6 +47,8 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     var faceNotDetectedCallback: (() -> Unit)? = null
     var multipleFaceDetectedCallback: (() -> Unit)? = null
     var onErrorCallback: ((Int, String) -> Unit)? = null
+    var maxScore: Double = 0.0
+    var faceImageBytesWithMaxScore:ByteArray? = null
 
     init {
         initPaints()
@@ -150,9 +152,25 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         result: TaskResult,
         canvas: Canvas
     ) {
-        if (faceLivenessPipeline?.requiresDetectedImage() == true) {
+        var score : Double? = null
+        var faceHasMaxScore:Boolean= false
+
+        if (result is FaceDetectorResult) {
+            score = result.detections()
+                ?.firstOrNull()?.categories()?.get(0)?.score()?.toDouble()
+            score?. let {
+                if (score > maxScore) {
+                    maxScore = score
+                    faceHasMaxScore = true
+                }
+            }
+        }
+
+        var croppedImageBytes: ByteArray? = null
+
+        if (faceLivenessPipeline?.requiresDetectedImage() == true || faceHasMaxScore) {
             inputBitmap?.let {
-                val croppedImageBytes =
+                croppedImageBytes =
                     if (faceLivenessPipeline?.requiresDetectedImage() == true) {
                         val croppedBitmap = cropImageToBoundingBox(it)
                         // Further processing with croppedBitmap if needed
@@ -160,37 +178,32 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                     } else {
                         null
                     }
-
-                faceLivenessPipeline?.onFaceDetectedInBounds(
-                    result,
-                    croppedImageBytes,
-                    canvas,
-                    getBoundingBoxRect(),
-                    context,
-                    showDebuggingAnnotations
-                )
-            }
-        } else {
-            if (result is FaceLandmarkerResult) {
-                faceLivenessPipeline?.onFaceDetectedInBounds(
-                    result as FaceLandmarkerResult,
-                    null,
-                    canvas,
-                    getBoundingBoxRect(),
-                    context,
-                    showDebuggingAnnotations
-                )
-            } else if (result is FaceDetectorResult) {
-                faceLivenessPipeline?.onFaceDetectedInBounds(
-                    result as FaceDetectorResult,
-                    null,
-                    canvas,
-                    getBoundingBoxRect(),
-                    context,
-                    showDebuggingAnnotations
-                )
+                if(faceHasMaxScore) {
+                    faceImageBytesWithMaxScore = croppedImageBytes
+                }
             }
         }
+
+        if (result is FaceLandmarkerResult) {
+            faceLivenessPipeline?.onFaceDetectedInBounds(
+                result as FaceLandmarkerResult,
+                croppedImageBytes,
+                canvas,
+                getBoundingBoxRect(),
+                context,
+                showDebuggingAnnotations
+            )
+        } else if (result is FaceDetectorResult) {
+            faceLivenessPipeline?.onFaceDetectedInBounds(
+                result as FaceDetectorResult,
+                croppedImageBytes,
+                canvas,
+                getBoundingBoxRect(),
+                context,
+                showDebuggingAnnotations
+            )
+        }
+
     }
 
     private fun handleFacePosition(canvas: Canvas):Boolean {
