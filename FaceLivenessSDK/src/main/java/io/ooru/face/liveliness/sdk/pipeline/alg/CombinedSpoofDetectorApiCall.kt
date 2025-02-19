@@ -33,10 +33,13 @@ class CombinedSpoofDetectorApiCall(
     ): Pair<Status, CountDownLatch?> {
         Log.d("CombinedSpoofDetectorApiCall", "Processing detected face")
         currentFrameCount++
+        var colorSuffix = ""
 
         if(color != null) {
             //Show the this.color on the canvas with 90 % opacity all over the screen
             showColoredShape(canvas, boundingBoxRect)
+            val (r,g,b) = color
+            colorSuffix = "-Color:${r},${g},${b}"
         }
 
         if (currentFrameCount > skipFramesCountBeforeProcessing) {
@@ -45,7 +48,7 @@ class CombinedSpoofDetectorApiCall(
                 val latch = spoofDetectionHelper.detectSpoof(baseUrl, it, algorithms, color) { apiResults ->
                     val results = apiResults.map {
                         FaceLivenessAlgorithm.getAlgorithm(it.name)?.let { algorithm ->
-                            val result = FaceLivenessResult(algorithm.name, algorithm.weightage)
+                            val result = FaceLivenessResult("${algorithm.name}${colorSuffix}", algorithm.weightage)
                             result.threshold = it.threshold
                             if (it.score > result.score) {
                                 result.score = it.score
