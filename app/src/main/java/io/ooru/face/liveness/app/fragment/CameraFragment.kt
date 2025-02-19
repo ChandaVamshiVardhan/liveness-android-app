@@ -1,6 +1,8 @@
 package io.ooru.face.liveness.app.fragment
 
 import android.annotation.SuppressLint
+import android.content.ContentValues
+import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Log
@@ -34,6 +36,7 @@ import io.ooru.face.liveness.app.MainViewModel
 import io.ooru.face.liveness.app.OverlayView
 import io.ooru.face.liveness.app.R
 import io.ooru.face.liveness.app.databinding.FragmentCameraBinding
+import io.ooru.face.liveness.app.db.FaceLivenessResultDatabaseHelper
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -218,8 +221,34 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         }
 
         //Navigate up
+        //If viewModel.saveResults is true, save all the FaceLivenessResults of all stages in FaceLivenessPipeline to a sqlite table
+        if (viewModel.saveResults) {
+            val allResults = faceLivenessPipeline.stages.flatMap { it -> it.results }
+            //Save allResults to a sqlite table
+            context?. let {saveToTable(it, allResults)}
+        }
 
+    }
 
+    private fun saveToTable(context: Context, allResults: List<FaceLivenessResult>) {
+        val dbHelper = FaceLivenessResultDatabaseHelper(context)
+        val db = dbHelper.writableDatabase
+
+        allResults.forEach { result ->
+            val values = ContentValues().apply {
+                put(FaceLivenessResultDatabaseHelper.COLUMN_ALGORITHM_NAME, result.algorithmName)
+                put(FaceLivenessResultDatabaseHelper.COLUMN_WEIGHTAGE, result.weightage)
+                put(FaceLivenessResultDatabaseHelper.COLUMN_SCORE, result.score)
+                put(FaceLivenessResultDatabaseHelper.COLUMN_THRESHOLD, result.threshold)
+                put(FaceLivenessResultDatabaseHelper.COLUMN_FACE_RESULT, result.faceResult.toString())
+                put(FaceLivenessResultDatabaseHelper.COLUMN_ERROR_MESSAGE, result.errorMessage)
+                put(FaceLivenessResultDatabaseHelper.COLUMN_STATUS, result.status.toString())
+                put(FaceLivenessResultDatabaseHelper.COLUMN_TIMESTAMP, result.timestamp)
+            }
+            db.insert(FaceLivenessResultDatabaseHelper.TABLE_NAME, null, values)
+        }
+
+        db.close()
     }
 
     private fun handleFaceNotDetected() {

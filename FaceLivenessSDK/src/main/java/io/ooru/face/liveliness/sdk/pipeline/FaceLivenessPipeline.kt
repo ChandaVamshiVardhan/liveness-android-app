@@ -15,7 +15,7 @@ import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
 class FaceLivenessPipeline(
-    private val stages: List<PipelineStage<in TaskResult>>,
+    val stages: List<PipelineStage<in TaskResult>>,
     private val resultConsumer: (FaceLivenessResult) -> Unit
 ) {
     companion object {

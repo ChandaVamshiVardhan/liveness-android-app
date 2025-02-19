@@ -9,6 +9,7 @@ class FaceLivenessResult (val algorithmName: String, val weightage: Double) {
     var faceResult: FaceResult = FaceResult.UNKNOWN
     var errorMessage: String? = null
     var status: Status = Status.IN_PROGRESS
+    var timestamp: Long = System.currentTimeMillis() // Add timestamp property
 
     override fun toString(): String {
         return "FaceLivenessResult(score=$score, threshold=$threshold, faceResult=$faceResult), weightage=$weightage, algorithmName=$algorithmName, errorMessage=$errorMessage, status=$status"

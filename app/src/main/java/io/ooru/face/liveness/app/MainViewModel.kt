@@ -25,7 +25,7 @@ class MainViewModel : ViewModel() {
 
     private var _showDebuggingAnnotations: Boolean = false
 
-    private var _saveResults: Boolean = false
+    private var _saveResults: Boolean = true
 
     private var _desiredFPS: Int = DEFAULT_FPS
 
