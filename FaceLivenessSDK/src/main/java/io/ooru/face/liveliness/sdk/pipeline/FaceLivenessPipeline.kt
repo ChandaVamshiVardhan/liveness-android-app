@@ -80,43 +80,39 @@ class FaceLivenessPipeline(
     fun calculateFaceLivenessResult(): FaceLivenessResult {
         val faceLivenessResult = FaceLivenessResult("Face Liveness Result", 1.0)
         Log.d("FaceLivenessPipeline", "Calculating final score")
-        if(!isEnded) {
+        if (!isEnded) {
             Log.d("FaceLivenessPipeline", "Pipeline not ended")
             throw Exception("Pipeline not ended")
         }
-        stages.forEach {
-            if(it.status == Status.ERROR) {
-                Log.d("FaceLivenessPipeline", "Error in stage $it")
+
+        var totalScore = 0.0
+        var totalWeightage = 0.0
+
+        stages.forEach { stage ->
+            if (stage.status == Status.ERROR) {
+                Log.d("FaceLivenessPipeline", "Error in stage $stage")
                 faceLivenessResult.status = Status.ERROR
-                faceLivenessResult.errorMessage = it.errorMessage
+                faceLivenessResult.errorMessage = stage.errorMessage
                 return faceLivenessResult
             }
-            if(it.status == Status.SUCCESS) {
-                it.latches.forEach { latch ->
+            if (stage.status == Status.SUCCESS) {
+                stage.latches.forEach { latch ->
                     latch.await()
                 }
-                it.calculateResult()
-                faceLivenessResult.score += it.score()
-            }
-        }
-        // If any stage result is unknown, return Unknown
-        if(stages.any { stage -> stage.results.any{ it.faceResult == FaceResult.UNKNOWN} }) {
-            Log.d("FaceLivenessPipeline", "Unknown result in stages")
-            faceLivenessResult.faceResult = FaceResult.UNKNOWN
-            return faceLivenessResult
-        } else {
-            // Check if more than half stages detected fake face
-            if (stages.flatMap { stage -> stage.results.filter { it.faceResult == FaceResult.FAKE } }
-                    .count() > Math.round(stages.size / 2f)) {
-                Log.d("FaceLivenessPipeline", "More than half stages detected fake face")
-                faceLivenessResult.faceResult = FaceResult.FAKE
-                faceLivenessResult.status = Status.SUCCESS
+                stage.calculateResult()
+                totalScore += stage.results.sumByDouble { it.score * it.weightage }
+                totalWeightage += stage.results.sumByDouble { it.weightage }
             }
         }
 
-        Log.d("FaceLivenessPipeline", "Final score: ${faceLivenessResult.score}")
-        faceLivenessResult.faceResult = if(faceLivenessResult.score > THRESHOLD) FaceResult.GENUINE else FaceResult.FAKE
+        faceLivenessResult.score = totalScore
+        faceLivenessResult.threshold = THRESHOLD * totalWeightage
+
+        // Determine the final face result
+        faceLivenessResult.faceResult = if (totalScore > faceLivenessResult.threshold) FaceResult.GENUINE else FaceResult.FAKE
         faceLivenessResult.status = Status.SUCCESS
+
+        Log.d("FaceLivenessPipeline", "Final score: ${faceLivenessResult.score}")
         Log.d("FaceLivenessPipeline", "Final result: ${faceLivenessResult.faceResult}")
         return faceLivenessResult
     }

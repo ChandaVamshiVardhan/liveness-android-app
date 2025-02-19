@@ -34,7 +34,6 @@ class SmileAnalyzer(
 ) {
     companion object {
         private const val THRESHOLD = 0.5
-        private const val WEIGHTAGE = 0.2
     }
     private val smilePleaseText = Paint()
 

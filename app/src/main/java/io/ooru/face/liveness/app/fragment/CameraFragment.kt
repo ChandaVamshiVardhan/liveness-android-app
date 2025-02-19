@@ -37,6 +37,7 @@ import io.ooru.face.liveness.app.OverlayView
 import io.ooru.face.liveness.app.R
 import io.ooru.face.liveness.app.databinding.FragmentCameraBinding
 import io.ooru.face.liveness.app.db.FaceLivenessResultDatabaseHelper
+import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -223,14 +224,20 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         //Navigate up
         //If viewModel.saveResults is true, save all the FaceLivenessResults of all stages in FaceLivenessPipeline to a sqlite table
         if (viewModel.saveResults) {
-            val allResults = faceLivenessPipeline.stages.flatMap { it -> it.results }
+            val allResults = mutableListOf<FaceLivenessResult>()
+            allResults.addAll(faceLivenessPipeline.stages.flatMap { it -> it.results })
+            faceLivenessPipeline.finalResult?. let {allResults.add(it)}
             //Save allResults to a sqlite table
-            context?. let {saveToTable(it, allResults)}
+            context?. let {
+                val transactionId = UUID.randomUUID().toString()
+                saveToTable(it, allResults, transactionId)
+                //saveDetectedImage(it, transactionId)
+            }
         }
 
     }
 
-    private fun saveToTable(context: Context, allResults: List<FaceLivenessResult>) {
+    private fun saveToTable(context: Context, allResults: List<FaceLivenessResult>, transactionId:String) {
         val dbHelper = FaceLivenessResultDatabaseHelper(context)
         val db = dbHelper.writableDatabase
 
@@ -244,6 +251,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 put(FaceLivenessResultDatabaseHelper.COLUMN_ERROR_MESSAGE, result.errorMessage)
                 put(FaceLivenessResultDatabaseHelper.COLUMN_STATUS, result.status.toString())
                 put(FaceLivenessResultDatabaseHelper.COLUMN_TIMESTAMP, result.timestamp)
+                put(FaceLivenessResultDatabaseHelper.COLUMN_TRANSACTION_ID, transactionId)
             }
             db.insert(FaceLivenessResultDatabaseHelper.TABLE_NAME, null, values)
         }

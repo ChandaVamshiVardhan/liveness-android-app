@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 class FaceLivenessResultDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
+
     companion object {
         private const val DATABASE_NAME = "face_liveness.db"
         private const val DATABASE_VERSION = 1
@@ -18,7 +19,8 @@ class FaceLivenessResultDatabaseHelper(context: Context) : SQLiteOpenHelper(cont
         const val COLUMN_FACE_RESULT = "faceResult"
         const val COLUMN_ERROR_MESSAGE = "errorMessage"
         const val COLUMN_STATUS = "status"
-        const val COLUMN_TIMESTAMP = "timestamp" // Add timestamp column
+        const val COLUMN_TIMESTAMP = "timestamp"
+        const val COLUMN_TRANSACTION_ID = "transaction_id" // Add transaction_id column
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -32,7 +34,8 @@ class FaceLivenessResultDatabaseHelper(context: Context) : SQLiteOpenHelper(cont
                 $COLUMN_FACE_RESULT TEXT,
                 $COLUMN_ERROR_MESSAGE TEXT,
                 $COLUMN_STATUS TEXT,
-                $COLUMN_TIMESTAMP INTEGER
+                $COLUMN_TIMESTAMP INTEGER,
+                $COLUMN_TRANSACTION_ID TEXT
             )
         """.trimIndent()
         db.execSQL(createTable)

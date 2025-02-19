@@ -25,13 +25,9 @@ class FaceDetector(
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
     onErrorCallback = onErrorCallback
 ) {
-    companion object {
-        private const val WEIGHTAGE = 0.2
-    }
-
     override fun initApiCalls(): List<FaceLivenessAPICall<in FaceDetectorResult>> {
         class FaceDetectorAlgorithim:FaceLivenessAPICall<FaceDetectorResult>() {
-            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?, bundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?> {
+            override fun process(taskResult: FaceDetectorResult, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?> {
                 val name = FaceLivenessAlgorithm.FaceDetection.name
                 val result = FaceLivenessResult(name, FaceLivenessAlgorithm.FaceDetection.weightage)
                 Log.d(name, "Processing detected face")

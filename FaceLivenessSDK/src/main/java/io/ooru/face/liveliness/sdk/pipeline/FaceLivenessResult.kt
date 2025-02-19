@@ -3,7 +3,7 @@ package io.ooru.face.liveliness.sdk.pipeline
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
-class FaceLivenessResult (val algorithmName: String, val weightage: Double) {
+class FaceLivenessResult (val algorithmName: String, var weightage: Double) {
     var score: Double = 0.0
     var threshold : Double = 0.5
     var faceResult: FaceResult = FaceResult.UNKNOWN
