@@ -127,9 +127,11 @@ class FaceLivenessPipeline(
             stages[currentStageIndex].status = Status.ERROR
             stages[currentStageIndex].errorMessage = "Face not detected"
             stages[currentStageIndex].faceNotDetectedCallback?.invoke()
+
+            currentStageIndex++
+            isEnded = true
         }
-        currentStageIndex++
-        isEnded = true
+
     }
 
     fun onMultipleFacesDetected() {

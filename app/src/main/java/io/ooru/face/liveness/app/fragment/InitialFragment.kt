@@ -2,6 +2,7 @@ package io.ooru.face.liveness.app.fragment
 
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -25,6 +26,17 @@ class InitialFragment : Fragment() {
         startButton?.setOnClickListener {
             findNavController().navigate(R.id.action_initialFragment_to_cameraFragment)
         }
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu) {
+        super.onPrepareOptionsMenu(menu)
+//        val toggleCameraMenuItem = menu.findItem(R.id.action_toggle_camera)
+//        toggleCameraMenuItem?.setVisible(false)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setHasOptionsMenu(true)
     }
 
 }

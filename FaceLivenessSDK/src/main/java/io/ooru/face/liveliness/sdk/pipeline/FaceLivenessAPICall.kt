@@ -14,7 +14,8 @@ abstract class FaceLivenessAPICall<T>(val colored:Boolean = false, var retryCoun
         FaceLivenessAlgorithm.LBPAnalyzer,
         FaceLivenessAlgorithm.GlintsAnalyzer,
         FaceLivenessAlgorithm.ReflectionsAnalyzer,
-        FaceLivenessAlgorithm.ShadowAnalyzer
+        FaceLivenessAlgorithm.ShadowAnalyzer,
+        FaceLivenessAlgorithm.FlashAnalyzer
     )
     abstract fun process(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect:RectF? = null,
                          context : Context?=null, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?>

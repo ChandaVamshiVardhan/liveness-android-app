@@ -53,7 +53,7 @@ class SpoofDetectionHelper {
         if (color != null) {
             // Add query param color
             val (r, g, b) = color
-            requestBuilder.url(url + "?color=${r},${g},${b}")
+            requestBuilder.url(url + "?reference_color=${r},${g},${b}")
         }
 
         val request = requestBuilder.build()
@@ -67,13 +67,15 @@ class SpoofDetectionHelper {
             override fun onResponse(call: Call, response: Response) {
                 if (response.isSuccessful) {
                     response.body?.string()?.let { responseBody ->
-                        val results = algorithm.map {
-                            val jsonResponse = JSONObject(responseBody).getJSONObject(it.name)
-                            val score = jsonResponse.getDouble(SCORE)
-                            val threshold = jsonResponse.getDouble(THRESHOLD)
-                            Log.d("SpoofDetectionHelper", "${it.name} :: Score: $score, Threshold: $threshold")
-                            ApiResult(it.name, score, threshold)
-                        }
+                        val results = algorithm.map { alg ->
+                            val jsonResponse = JSONObject(responseBody).optJSONObject(alg.name)
+                            jsonResponse?.let {
+                                val score = jsonResponse.getDouble(SCORE)
+                                val threshold = jsonResponse.getDouble(THRESHOLD)
+                                Log.d("SpoofDetectionHelper", "${alg.name} :: Score: $score, Threshold: $threshold")
+                                ApiResult(alg.name, score, threshold)
+                            }
+                        }.filterNotNull()
                         callback(results)
                     }
                 } else {

@@ -28,4 +28,6 @@
     <color name="icActive">#FFFFFFFF</color>
     <color name="icFocused">#DDFFFFFF</color>
     <color name="icPressed">#AAFFFFFF</color>
+    <color name="back_camera_selected">#FF888888</color>
+    <color name="front_camera_selected">#00FFFFFF</color>
 </resources>

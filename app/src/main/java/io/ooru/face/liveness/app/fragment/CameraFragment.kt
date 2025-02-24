@@ -146,6 +146,12 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         // Initialize our background executor
         backgroundExecutor = Executors.newSingleThreadExecutor()
 
+        // Observe camera facing direction
+        viewModel.cameraFacing.observe(viewLifecycleOwner) { facing ->
+            this.cameraFacing = facing
+            bindCameraUseCases()
+        }
+
         // Wait for the views to be properly laid out
         fragmentCameraBinding.viewFinder.post {
             // Set up the camera and its use cases
@@ -364,6 +370,12 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     @SuppressLint("UnsafeOptInUsageError")
     private fun bindCameraUseCases() {
 
+        // Ensure the camera provider is initialized
+        if (cameraProvider == null) {
+            setUpCamera()
+            return
+        }
+
         // CameraProvider
         val cameraProvider = cameraProvider
             ?: throw IllegalStateException("Camera initialization failed.")
@@ -532,5 +544,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         super.onPrepareOptionsMenu(menu)
         val exportMenuItem = menu.findItem(R.id.action_export)
         exportMenuItem?.isVisible = false
+        menu.findItem(R.id.action_toggle_camera).setVisible(false)
     }
 }

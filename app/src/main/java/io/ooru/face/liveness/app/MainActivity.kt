@@ -4,9 +4,12 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.camera.core.CameraSelector
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.navigation.fragment.NavHostFragment
 import io.ooru.face.liveness.app.databinding.ActivityMainBinding
@@ -30,6 +33,21 @@ class MainActivity : AppCompatActivity() {
         val toolbar: Toolbar = findViewById(R.id.toolbar)
         toolbar.setTitle("")
         setSupportActionBar(toolbar)
+
+        // Observe cameraFacing LiveData
+        viewModel.cameraFacing.observe(this) { facing ->
+            updateToggleCameraActionBackground(facing)
+        }
+    }
+
+    private fun updateToggleCameraActionBackground(facing: Int) {
+        val menuItem = findViewById<View>(R.id.action_toggle_camera)
+        val colorResId = if (facing == CameraSelector.LENS_FACING_BACK) {
+            R.color.back_camera_selected // Define this color in your colors.xml
+        } else {
+            R.color.front_camera_selected // Define this color in your colors.xml
+        }
+        menuItem?.setBackgroundColor(ContextCompat.getColor(this, colorResId))
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -42,6 +60,10 @@ class MainActivity : AppCompatActivity() {
             R.id.action_export -> {
                 val zipFile = ExportHelper.exportTestResults(this)
                 shareFile(zipFile)
+                true
+            }
+            R.id.action_toggle_camera -> {
+                viewModel.toggleCameraFacing()
                 true
             }
             else -> super.onOptionsItemSelected(item)
