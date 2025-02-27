@@ -178,7 +178,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                     } else {
                         null
                     }
-                if(faceHasMaxScore) {
+                if(faceImageBytesWithMaxScore == null || faceHasMaxScore) {
                     faceImageBytesWithMaxScore = croppedImageBytes
                 }
             }
@@ -396,8 +396,8 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
 
         val message = when {
-            faceWidth > BOUNDING_BOX_WIDTH * 0.8 || faceHeight > BOUNDING_BOX_HEIGHT * 0.8 -> "Move your face back"
-            faceWidth < BOUNDING_BOX_WIDTH * 0.5 || faceHeight < BOUNDING_BOX_HEIGHT * 0.5 -> "Move your face closer"
+            faceWidth > BOUNDING_BOX_WIDTH * 0.9 || faceHeight > BOUNDING_BOX_HEIGHT * 0.9 -> "Move your face back"
+            faceWidth < BOUNDING_BOX_WIDTH * 0.6 || faceHeight < BOUNDING_BOX_HEIGHT * 0.6 -> "Move your face closer"
             else -> {
                 when {
                     scaledMinOfX < left -> return Pair(false, "Move your face to the right")
@@ -600,8 +600,8 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     companion object {
         private const val LANDMARK_STROKE_WIDTH = 8F
         private const val BOUNDING_BOX_STROKE_WIDTH = 10F
-        private const val BOUNDING_BOX_WIDTH =900F
-        private const val BOUNDING_BOX_HEIGHT = 1200F
+        private const val BOUNDING_BOX_WIDTH =960F
+        private const val BOUNDING_BOX_HEIGHT = 1280F
         private const val TEXT_SIZE = 80F
         private const val TAG = "Face Landmarker Overlay"
     }

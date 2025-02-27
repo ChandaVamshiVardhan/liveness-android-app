@@ -70,8 +70,12 @@ class SpoofDetectionHelper {
                         val results = algorithm.map { alg ->
                             val jsonResponse = JSONObject(responseBody).optJSONObject(alg.name)
                             jsonResponse?.let {
-                                val score = jsonResponse.getDouble(SCORE)
-                                val threshold = jsonResponse.getDouble(THRESHOLD)
+                                val score = jsonResponse.optDouble(SCORE)
+                                val threshold = jsonResponse.optDouble(THRESHOLD)
+                                if(score < 0 || threshold < 0) {
+                                    Log.e("SpoofDetectionHelper", "Invalid score or threshold for ${alg.name}")
+                                    return@let null
+                                }
                                 Log.d("SpoofDetectionHelper", "${alg.name} :: Score: $score, Threshold: $threshold")
                                 ApiResult(alg.name, score, threshold)
                             }

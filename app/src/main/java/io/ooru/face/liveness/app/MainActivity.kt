@@ -52,6 +52,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
+
+        // Update the background color of the menu item based on the current camera facing direction
+        val facing = viewModel.cameraFacing.value ?: CameraSelector.LENS_FACING_FRONT
+        updateToggleCameraActionBackground(facing)
         return true
     }
 

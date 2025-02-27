@@ -1,10 +1,15 @@
 package io.ooru.face.liveness.app.fragment
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.Menu
@@ -20,6 +25,7 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.Navigation
@@ -33,6 +39,7 @@ import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessResult
 import io.ooru.face.liveliness.sdk.pipeline.PipelineStage
 import io.ooru.face.liveliness.sdk.pipeline.SmileAnalyzer
+import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveness.app.MainViewModel
 import io.ooru.face.liveness.app.OverlayView
 import io.ooru.face.liveness.app.R
@@ -229,8 +236,12 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         activity?.runOnUiThread {
             Toast.makeText(requireContext(), "Face Liveness Result: ${result.faceResult}", Toast.LENGTH_SHORT).show()
         }
+        val transactionId = UUID.randomUUID().toString()
+        var imageFilePath: String? = null
+        context?. let {
+            imageFilePath = saveDetectedImage(it, transactionId)
+        }
 
-        //Navigate up
         //If viewModel.saveResults is true, save all the FaceLivenessResults of all stages in FaceLivenessPipeline to a sqlite table
         if (viewModel.saveResults) {
             val allResults = mutableListOf<FaceLivenessResult>()
@@ -239,11 +250,66 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             //Save allResults to a sqlite table
             context?. let {
                 val transactionId = UUID.randomUUID().toString()
-                val imageFilePath = saveDetectedImage(it, transactionId)
                 saveToTable(it, allResults, transactionId, imageFilePath)
             }
         }
 
+        finishActivityWithResult(result.faceResult, imageFilePath)
+
+    }
+
+    fun finishActivityWithResult(result: FaceResult, imageFilePath: String?) {
+        //Finish the activity with the result
+        val resultIntent = Intent()
+
+        if(result == FaceResult.GENUINE) {
+            resultIntent.putExtra("face_liveness_result", "Genuine")
+            //From the intent data received, get the photoUrl
+//            var photoUri = activity?.intent?.getParcelableExtra<Uri>("output")
+            //Copy imageFilePath to photoUrl
+//            if(photoUri != null) {
+                val imageFile = File(imageFilePath)
+                //val imageBytes = imageFile.readBytes()
+
+                val photoFile = File(
+                    requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES),
+                    "photo.jpg"
+                )
+                if (photoFile.exists()) {
+                    photoFile.delete()
+                }
+
+                imageFile.copyTo(photoFile)
+
+                val photoUri = FileProvider.getUriForFile(
+                    requireContext(),
+                    "${requireContext().packageName}.provider",
+                    photoFile
+                )
+
+                resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                resultIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                getContext()?.grantUriPermission("io.ooru.oorubiometricsdk",photoUri,Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                //saveImageToUri(photoUri, imageBytes)
+//            }
+        } else {
+            resultIntent.putExtra("face_liveness_result", "Fake")
+        }
+
+        activity?.setResult(Activity.RESULT_OK, resultIntent)
+        activity?.finish()
+
+    }
+
+    private fun saveImageToUri(uri: Uri, imageBytes: ByteArray) {
+        try {
+            val contentResolver = requireContext().contentResolver
+            contentResolver.openOutputStream(uri)?.use { outputStream ->
+                outputStream.write(imageBytes)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error saving image to Uri: $e")
+        }
     }
 
     private fun saveDetectedImage(context: Context, transactionId: String): String? {
