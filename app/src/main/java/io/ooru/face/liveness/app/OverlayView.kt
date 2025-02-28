@@ -613,8 +613,8 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     companion object {
         private const val LANDMARK_STROKE_WIDTH = 8F
         private const val BOUNDING_BOX_STROKE_WIDTH = 10F
-        private const val BOUNDING_BOX_WIDTH =750F
-        private const val BOUNDING_BOX_HEIGHT = 1000F
+        private const val BOUNDING_BOX_WIDTH =960F
+        private const val BOUNDING_BOX_HEIGHT = 1280F
         private const val TEXT_SIZE = 80F
         private const val TAG = "Face Landmarker Overlay"
     }

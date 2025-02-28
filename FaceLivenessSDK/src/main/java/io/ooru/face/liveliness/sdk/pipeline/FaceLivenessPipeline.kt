@@ -19,7 +19,7 @@ class FaceLivenessPipeline(
     private val resultConsumer: (FaceLivenessResult) -> Unit
 ) {
     companion object {
-        private const val THRESHOLD = 0.7
+        private const val THRESHOLD = 0.63
     }
     private var isEnded : Boolean = false
     private var currentStageIndex: Int = 0
