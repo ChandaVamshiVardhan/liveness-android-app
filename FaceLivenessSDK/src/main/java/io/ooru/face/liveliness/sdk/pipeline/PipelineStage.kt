@@ -242,7 +242,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
 
     fun calculateResult() {
        results.forEach {
-           if(it.score > it.threshold) {
+           if(it.score >= it.threshold) {
                it.faceResult = FaceResult.GENUINE
            } else {
                it.faceResult = FaceResult.FAKE

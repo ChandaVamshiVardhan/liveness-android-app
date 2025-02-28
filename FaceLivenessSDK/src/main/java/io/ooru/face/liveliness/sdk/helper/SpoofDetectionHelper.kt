@@ -8,6 +8,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
+import java.net.URLEncoder
 import java.util.concurrent.CountDownLatch
 
 
@@ -53,7 +54,16 @@ class SpoofDetectionHelper {
         if (color != null) {
             // Add query param color
             val (r, g, b) = color
-            requestBuilder.url(url + "?reference_color=${r},${g},${b}")
+            val colorStr = "${r},${g},${b}"
+            //Url encode the color string
+            val colorStrParam = URLEncoder.encode(colorStr, "UTF-8")
+            requestBuilder.url(url + "?reference_color=${colorStrParam}")
+        } else {
+            val (r, g, b) = Triple(255,255,255)
+            val colorStr = "${r},${g},${b}"
+            //Url encode the color string
+            val colorStrParam = URLEncoder.encode(colorStr, "UTF-8")
+            requestBuilder.url(url + "?reference_color=${colorStrParam}")
         }
 
         val request = requestBuilder.build()

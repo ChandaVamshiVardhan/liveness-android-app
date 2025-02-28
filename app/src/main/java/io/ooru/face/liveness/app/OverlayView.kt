@@ -168,7 +168,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
         var imageBytes: ByteArray? = null
 
-        if (faceLivenessPipeline?.requiresDetectedImage() == true || faceHasMaxScore) {
+        if (result is FaceDetectorResult && faceLivenessPipeline?.requiresDetectedImage() == true || faceHasMaxScore) {
             inputBitmap?.let {
                 imageBytes =
                     if (faceLivenessPipeline?.requiresDetectedImage() == true) {

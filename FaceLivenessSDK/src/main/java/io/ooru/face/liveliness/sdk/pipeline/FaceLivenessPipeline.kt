@@ -19,7 +19,7 @@ class FaceLivenessPipeline(
     private val resultConsumer: (FaceLivenessResult) -> Unit
 ) {
     companion object {
-        private const val THRESHOLD = 0.63
+        private const val THRESHOLD = 0.6
     }
     private var isEnded : Boolean = false
     private var currentStageIndex: Int = 0
@@ -100,8 +100,8 @@ class FaceLivenessPipeline(
                     latch.await()
                 }
                 stage.calculateResult()
-                totalScore += stage.results.sumByDouble { it.score * it.weightage }
-                totalWeightage += stage.results.sumByDouble { it.weightage }
+                totalScore += stage.results.sumOf { it.score * it.weightage }
+                totalWeightage += stage.results.sumOf { it.weightage }
             }
         }
 
@@ -109,7 +109,7 @@ class FaceLivenessPipeline(
         faceLivenessResult.threshold = THRESHOLD * totalWeightage
 
         // Determine the final face result
-        faceLivenessResult.faceResult = if (totalScore > faceLivenessResult.threshold) FaceResult.GENUINE else FaceResult.FAKE
+        faceLivenessResult.faceResult = if (totalScore >= faceLivenessResult.threshold) FaceResult.GENUINE else FaceResult.FAKE
         faceLivenessResult.status = Status.SUCCESS
 
         Log.d("FaceLivenessPipeline", "Final score: ${faceLivenessResult.score}")
