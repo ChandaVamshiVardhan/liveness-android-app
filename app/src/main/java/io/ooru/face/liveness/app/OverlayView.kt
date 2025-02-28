@@ -166,20 +166,20 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
             }
         }
 
-        var croppedImageBytes: ByteArray? = null
+        var imageBytes: ByteArray? = null
 
         if (faceLivenessPipeline?.requiresDetectedImage() == true || faceHasMaxScore) {
             inputBitmap?.let {
-                croppedImageBytes =
+                imageBytes =
                     if (faceLivenessPipeline?.requiresDetectedImage() == true) {
-                        val croppedBitmap = cropImageToBoundingBox(it)
+                        // val croppedBitmap = cropImageToBoundingBox(it)
                         // Further processing with croppedBitmap if needed
-                        convertBitmapToBytes(croppedBitmap)
+                        convertBitmapToBytes(it)
                     } else {
                         null
                     }
                 if(faceImageBytesWithMaxScore == null || faceHasMaxScore) {
-                    faceImageBytesWithMaxScore = croppedImageBytes
+                    faceImageBytesWithMaxScore = imageBytes
                 }
             }
         }
@@ -187,7 +187,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         if (result is FaceLandmarkerResult) {
             faceLivenessPipeline?.onFaceDetectedInBounds(
                 result as FaceLandmarkerResult,
-                croppedImageBytes,
+                imageBytes,
                 canvas,
                 getBoundingBoxRect(),
                 context,
@@ -196,7 +196,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         } else if (result is FaceDetectorResult) {
             faceLivenessPipeline?.onFaceDetectedInBounds(
                 result as FaceDetectorResult,
-                croppedImageBytes,
+                imageBytes,
                 canvas,
                 getBoundingBoxRect(),
                 context,
@@ -571,14 +571,27 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     }
 
    private fun cropImageToBoundingBox(inputBitmap: Bitmap): Bitmap {
-       val (left, right) = getBoundingBoxLeftAndRight()
-       val (top, bottom) = getBoundingBoxTopAndBottom()
+       var (left, right) = getBoundingBoxLeftAndRight()
+       var (top, bottom) = getBoundingBoxTopAndBottom()
 
-       val width = (right - left).toInt()
-       val height = (bottom - top).toInt()
+       var width = (right - left).toInt()
+       var height = (bottom - top).toInt()
 
-       val scaledImageWidth = imageWidth * scaleFactor
        val scaledImageHeight = imageHeight * scaleFactor
+       //With is same as height to make it square
+       val scaledImageWidth = scaledImageHeight
+       if(width < height) {
+          val sqOffset =  (height - width) / 2
+           left -= sqOffset
+           if (left < 0) {
+                left = 0f
+           }
+           top -= sqOffset
+           if (top < 0) {
+               top = 0f
+           }
+           width = height
+       }
 
        // Calculate offsets to center the image on the canvas
        val offsetX = (width - scaledImageWidth) / 4f
@@ -600,8 +613,8 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     companion object {
         private const val LANDMARK_STROKE_WIDTH = 8F
         private const val BOUNDING_BOX_STROKE_WIDTH = 10F
-        private const val BOUNDING_BOX_WIDTH =960F
-        private const val BOUNDING_BOX_HEIGHT = 1280F
+        private const val BOUNDING_BOX_WIDTH =750F
+        private const val BOUNDING_BOX_HEIGHT = 1000F
         private const val TEXT_SIZE = 80F
         private const val TAG = "Face Landmarker Overlay"
     }
