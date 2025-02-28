@@ -26,6 +26,10 @@ class MainViewModel : ViewModel() {
         FaceLandmarkerHelper.DEFAULT_FACE_PRESENCE_CONFIDENCE
     private var _maxFaces: Int = FaceLandmarkerHelper.DEFAULT_NUM_FACES
 
+    private var _randomizeStagesExecutionOrder: Boolean = true
+
+    val randomizeStagesExecutionOrder: Boolean get() = _randomizeStagesExecutionOrder
+
     val currentDelegate: Int get() = _delegate
     val currentMinFaceDetectionConfidence: Float
         get() =
@@ -83,6 +87,9 @@ class MainViewModel : ViewModel() {
         } else {
             CameraSelector.LENS_FACING_FRONT
         }
+    }
+    fun setRandomizeStagesExecutionOrder(randomize: Boolean) {
+        _randomizeStagesExecutionOrder = randomize
     }
 
     companion object {

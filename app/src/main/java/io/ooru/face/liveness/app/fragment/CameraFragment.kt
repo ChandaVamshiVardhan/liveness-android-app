@@ -186,39 +186,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 faceLandmarkerHelperListener = this
             )
 
-            faceLivenessPipeline = FaceLivenessPipeline(
-                listOf(
-                    FaceDetector(
-                        faceLandmarkerHelper,
-                        faceDetectorHelper,
-                        ::handleMultipleFacesDetected,
-                        ::handleErrorOccurred
-                    ),
-                    SmileAnalyzer(
-                        faceLandmarkerHelper,
-                        faceDetectorHelper,
-                        ::handleFaceNotDetected,
-                        ::handleMultipleFacesDetected,
-                        ::handleErrorOccurred
-                    ),
-                    CombinedSpoofDetectionAnalyzer(
-                        faceLandmarkerHelper,
-                        faceDetectorHelper,
-                        ::handleFaceNotDetected,
-                        ::handleMultipleFacesDetected,
-                        ::handleErrorOccurred
-                    ),
-                    CombinedSpoofDetectionAnalyzer(
-                        faceLandmarkerHelper,
-                        faceDetectorHelper,
-                        ::handleFaceNotDetected,
-                        ::handleMultipleFacesDetected,
-                        ::handleErrorOccurred,
-                        colorBased = true
-                    )
-                ) as List<PipelineStage<in TaskResult>>,
-                ::handleFaceLivessResult
-            )
+            faceLivenessPipeline = createFaceLivenessPipeline()
 
             overlayView.faceLandmarkerHelper = faceLandmarkerHelper
             overlayView.faceDetectorHelper = faceDetectorHelper
@@ -229,6 +197,47 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             overlayView.onErrorCallback = faceLivenessPipeline::onError
         }
 
+    }
+
+    private fun createFaceLivenessPipeline(): FaceLivenessPipeline {
+        var stages = listOf(
+            FaceDetector(
+                faceLandmarkerHelper,
+                faceDetectorHelper,
+                ::handleMultipleFacesDetected,
+                ::handleErrorOccurred
+            ),
+            SmileAnalyzer(
+                faceLandmarkerHelper,
+                faceDetectorHelper,
+                ::handleFaceNotDetected,
+                ::handleMultipleFacesDetected,
+                ::handleErrorOccurred
+            ),
+            CombinedSpoofDetectionAnalyzer(
+                faceLandmarkerHelper,
+                faceDetectorHelper,
+                ::handleFaceNotDetected,
+                ::handleMultipleFacesDetected,
+                ::handleErrorOccurred
+            ),
+            CombinedSpoofDetectionAnalyzer(
+                faceLandmarkerHelper,
+                faceDetectorHelper,
+                ::handleFaceNotDetected,
+                ::handleMultipleFacesDetected,
+                ::handleErrorOccurred,
+                colorBased = true
+            )
+        ) as List<PipelineStage<in TaskResult>>
+
+        if(viewModel.randomizeStagesExecutionOrder) {
+            stages = stages.shuffled()
+        }
+        return FaceLivenessPipeline(
+            stages,
+            ::handleFaceLivessResult
+        )
     }
 
     private fun handleFaceLivessResult(result: FaceLivenessResult) {
