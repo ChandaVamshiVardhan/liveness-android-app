@@ -32,7 +32,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     var currentInprogressResults: List<FaceLivenessResult>? = null
 
     val spoofDetectionHelper: SpoofDetectionHelper = SpoofDetectionHelper()
-    val results:MutableList<FaceLivenessResult> = mutableListOf()
+    var results:MutableList<FaceLivenessResult> = mutableListOf()
 
     var status: Status = Status.NOT_STARTED
     var errorMessage: String? = null
@@ -241,13 +241,18 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     }
 
     fun calculateResult() {
-       results.forEach {
-           if(it.score >= it.threshold) {
-               it.faceResult = FaceResult.GENUINE
-           } else {
-               it.faceResult = FaceResult.FAKE
-           }
-       }
+        //Remove the results that have lesser score than the score of another result that has the same algorithm name
+        // Group results by algorithm name and select the one with the highest score for each group
+        val filteredResults = results.groupBy { it.algorithmName }
+            .map { (_, group) -> group.maxByOrNull { it.score }!! }
+        results = filteredResults.toMutableList()
+        results.forEach {
+            if (it.score >= it.threshold) {
+                it.faceResult = FaceResult.GENUINE
+            } else {
+                it.faceResult = FaceResult.FAKE
+            }
+        }
     }
 
 }

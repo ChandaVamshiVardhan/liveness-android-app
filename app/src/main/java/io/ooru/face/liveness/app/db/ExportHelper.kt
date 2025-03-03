@@ -37,7 +37,7 @@ class ExportHelper {
                 listOfFolders += imagesDir
             }
             //fileName should be in the format face_liveness_export_<datet and imestamp in DDMMYY-HH.mm firnat>.zip
-            val fileName = "face_liveness_export_${android.text.format.DateFormat.format("ddMMyy-HH.mm", Date())}.zip"
+            val fileName = "face_liveness_export_${android.text.format.DateFormat.format("yyMMdd-HH.mm", Date())}.zip"
             val zipFile = File(exportDir, fileName)
             try {
                 zipFiles(listOfFolders, zipFile)
