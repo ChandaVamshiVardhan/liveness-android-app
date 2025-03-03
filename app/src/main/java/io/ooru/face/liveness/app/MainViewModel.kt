@@ -17,6 +17,13 @@ class MainViewModel : ViewModel() {
 
     private var _desiredFPS: Int = DEFAULT_FPS
 
+    private var _exportImages: Boolean = false
+    var exportImages: Boolean
+        get() = _exportImages
+        set(value) {
+            _exportImages = value
+        }
+
     private var _delegate: Int = FaceLandmarkerHelper.DELEGATE_CPU
     private var _minFaceDetectionConfidence: Float =
         FaceLandmarkerHelper.DEFAULT_FACE_DETECTION_CONFIDENCE

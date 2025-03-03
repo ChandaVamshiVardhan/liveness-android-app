@@ -8,6 +8,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.Date
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -15,7 +16,7 @@ class ExportHelper {
 
     companion object {
 
-        fun exportTestResults(context: Context): File {
+        fun exportTestResults(context: Context, exportImages : Boolean): File {
             val dbHelper = FaceLivenessResultDatabaseHelper(context)
             val db = dbHelper.readableDatabase
             val exportDir = File(context.getExternalFilesDir(null), "export")
@@ -30,11 +31,16 @@ class ExportHelper {
                 Log.e("InitialFragment", "Failed to export database", e)
                 throw e
             }
-
-            val imagesDir = File(context.getExternalFilesDir(null), "face_liveness/detected_images")
-            val zipFile = File(exportDir, "test_results.zip")
+            var listOfFolders = listOf(backupFolder)
+            if(exportImages) {
+                val imagesDir = File(context.getExternalFilesDir(null), "face_liveness/detected_images")
+                listOfFolders += imagesDir
+            }
+            //fileName should be in the format face_liveness_export_<datet and imestamp in DDMMYY-HH.mm firnat>.zip
+            val fileName = "face_liveness_export_${android.text.format.DateFormat.format("ddMMyy-HH.mm", Date())}.zip"
+            val zipFile = File(exportDir, fileName)
             try {
-                zipFiles(listOf(backupFolder, imagesDir), zipFile)
+                zipFiles(listOfFolders, zipFile)
                 return zipFile
             } catch (e: IOException) {
                 Log.e("InitialFragment", "Failed to create zip file", e)

@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.action_export -> {
-                val zipFile = ExportHelper.exportTestResults(this)
+                val zipFile = ExportHelper.exportTestResults(this, viewModel.exportImages)
                 shareFile(zipFile)
                 true
             }
