@@ -16,11 +16,10 @@ import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 
 class FaceLivenessPipeline(
     val stages: List<PipelineStage<in TaskResult>>,
+    val threshold: Double,
     private val resultConsumer: (FaceLivenessResult) -> Unit
 ) {
-    companion object {
-        private const val THRESHOLD = 0.6
-    }
+
     private var isEnded : Boolean = false
     private var currentStageIndex: Int = 0
     var finalResult: FaceLivenessResult? = null
@@ -106,7 +105,7 @@ class FaceLivenessPipeline(
         }
 
         faceLivenessResult.score = totalScore
-        faceLivenessResult.threshold = THRESHOLD * totalWeightage
+        faceLivenessResult.threshold = this.threshold * totalWeightage
 
         // Determine the final face result
         faceLivenessResult.faceResult = if (totalScore >= faceLivenessResult.threshold) FaceResult.GENUINE else FaceResult.FAKE

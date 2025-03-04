@@ -1,15 +1,23 @@
 package io.ooru.face.liveness.app
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.NumberPicker
+import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.ooru.face.liveness.app.SettingsActivity.SettingsAdapter.SettingsViewHolder
+import io.ooru.face.liveness.app.constant.SettingType
 import io.ooru.face.liveness.app.constant.Settings
 import io.ooru.face.liveness.app.constant.Settings.Companion.getSettingsFor
 import io.ooru.face.liveness.app.db.SettingsDBHelper
@@ -60,24 +68,89 @@ class SettingsActivity : AppCompatActivity() {
             return settings.size
         }
 
-        internal inner class SettingsViewHolder(itemView: View) :
-            RecyclerView.ViewHolder(itemView) {
-            private val keyTextView: TextView =
-                itemView.findViewById(R.id.keyTextView)
-            private val valueSwitch: Switch =
-                itemView.findViewById(R.id.valueSwitch)
+        internal inner class SettingsViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private val keyTextView: TextView = itemView.findViewById(R.id.keyTextView)
+            private val valueSwitch: Switch = itemView.findViewById(R.id.valueSwitch)
+            private val valueNumberPicker: NumberPicker = itemView.findViewById(R.id.valueNumberPicker)
+            private val valueEditText: EditText = itemView.findViewById(R.id.valueEditText)
+            private val valueSpinner: Spinner = itemView.findViewById(R.id.valueSpinner)
 
             fun bind(setting: Setting) {
-                keyTextView.text =
-                    getSettingsFor(setting.property).map { obj: Settings -> obj.settingName }
-                        .orElse(setting.property)
-                valueSwitch.isChecked = setting.value.toBoolean()
+                val settingEnum = getSettingsFor(setting.property).orElse(null)
+                keyTextView.text = settingEnum?.settingName ?: setting.property
 
-                valueSwitch.setOnCheckedChangeListener { buttonView, isChecked ->
-                    dbHelper!!.saveSetting(
-                        setting.property,
-                        isChecked.toString()
-                    )
+                when (settingEnum?.type) {
+                    SettingType.BOOLEAN -> {
+                        valueSwitch.visibility = View.VISIBLE
+                        valueNumberPicker.visibility = View.GONE
+                        valueEditText.visibility = View.GONE
+                        valueSpinner.visibility = View.GONE
+                        valueSwitch.isChecked = setting.value.toBoolean()
+                        valueSwitch.setOnCheckedChangeListener { _, isChecked ->
+                            dbHelper!!.saveSetting(setting.property, isChecked.toString())
+                        }
+                    }
+                    SettingType.INT -> {
+                        valueSwitch.visibility = View.GONE
+                        valueNumberPicker.visibility = View.VISIBLE
+                        valueEditText.visibility = View.GONE
+                        valueSpinner.visibility = View.GONE
+                        valueNumberPicker.minValue = settingEnum.minValue?.toInt() ?: 0
+                        valueNumberPicker.maxValue = settingEnum.maxValue?.toInt() ?: 100
+                        valueNumberPicker.value = setting.value.toInt()
+                        valueNumberPicker.setOnValueChangedListener { _, _, newVal ->
+                            dbHelper!!.saveSetting(setting.property, newVal.toString())
+                        }
+                    }
+                    SettingType.DOUBLE -> {
+                        valueSwitch.visibility = View.GONE
+                        valueNumberPicker.visibility = View.VISIBLE
+                        valueEditText.visibility = View.GONE
+                        valueSpinner.visibility = View.GONE
+                        valueNumberPicker.minValue = (settingEnum.minValue?.toDouble() ?: 0.0).toInt()
+                        valueNumberPicker.maxValue = (settingEnum.maxValue?.toDouble() ?: 100.0).toInt()
+                        valueNumberPicker.value = setting.value.toDouble().toInt()
+                        valueNumberPicker.setOnValueChangedListener { _, _, newVal ->
+                            dbHelper!!.saveSetting(setting.property, newVal.toDouble().toString())
+                        }
+                    }
+                    SettingType.OPTIONS -> {
+                        valueSwitch.visibility = View.GONE
+                        valueNumberPicker.visibility = View.GONE
+                        valueEditText.visibility = View.GONE
+                        valueSpinner.visibility = View.VISIBLE
+                        val options = settingEnum.options ?: arrayOf()
+                        val adapter = ArrayAdapter(itemView.context, android.R.layout.simple_spinner_item, options)
+                        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                        valueSpinner.adapter = adapter
+                        valueSpinner.setSelection(options.indexOf(setting.value))
+                        valueSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                            override fun onItemSelected(parent: AdapterView<*>, view: View, position: Int, id: Long) {
+                                dbHelper!!.saveSetting(setting.property, options[position])
+                            }
+                            override fun onNothingSelected(parent: AdapterView<*>) {}
+                        }
+                    }
+                    SettingType.OTHER -> {
+                        valueSwitch.visibility = View.GONE
+                        valueNumberPicker.visibility = View.GONE
+                        valueEditText.visibility = View.VISIBLE
+                        valueSpinner.visibility = View.GONE
+                        valueEditText.setText(setting.value)
+                        valueEditText.addTextChangedListener(object : TextWatcher {
+                            override fun afterTextChanged(s: Editable) {
+                                dbHelper!!.saveSetting(setting.property, s.toString())
+                            }
+                            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
+                            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {}
+                        })
+                    }
+                    else -> {
+                        valueSwitch.visibility = View.GONE
+                        valueNumberPicker.visibility = View.GONE
+                        valueEditText.visibility = View.GONE
+                        valueSpinner.visibility = View.GONE
+                    }
                 }
             }
         }

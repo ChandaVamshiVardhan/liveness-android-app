@@ -237,6 +237,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         }
         return FaceLivenessPipeline(
             stages,
+            viewModel.overallThreshold,
             ::handleFaceLivessResult
         )
     }

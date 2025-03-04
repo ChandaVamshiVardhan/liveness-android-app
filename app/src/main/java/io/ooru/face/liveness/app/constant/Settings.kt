@@ -5,18 +5,27 @@ import java.util.Objects
 import java.util.Optional
 import java.util.stream.Stream
 
+enum class SettingType {
+    BOOLEAN, INT, DOUBLE, OPTIONS, OTHER
+}
+
 enum class Settings(
     val property: String,
     val settingName: String,
     val defaultValue: String,
+    val type: SettingType,
     val getter: (MainViewModel) -> Any,
-    val setter: (MainViewModel, String) -> Unit
+    val setter: (MainViewModel, String) -> Unit,
+    val minValue: String? = null,
+    val maxValue: String? = null,
+    val step: String? = null,
+    val options: Array<String>? = null
 ) {
-
     SAVE_RESULTS(
         "saveResults",
         "Save Results",
         "true",
+        SettingType.BOOLEAN,
         { viewModel -> viewModel.saveResults },
         { viewModel, value -> viewModel.setSaveResults(value.toBoolean()) }
     ),
@@ -24,13 +33,18 @@ enum class Settings(
         "desiredFPS",
         "Desired FPS",
         "30",
+        SettingType.INT,
         { viewModel -> viewModel.desiredFPS },
-        { viewModel, value -> viewModel.setDesiredFPS(value.toInt()) }
+        { viewModel, value -> viewModel.setDesiredFPS(value.toInt()) },
+        minValue = "5",
+        maxValue = "60",
+        step = "1"
     ),
     EXPORT_IMAGES(
         "exportImages",
         "Export Images",
         "false",
+        SettingType.BOOLEAN,
         { viewModel -> viewModel.exportImages },
         { viewModel, value -> viewModel.exportImages = value.toBoolean() }
     ),
@@ -38,8 +52,17 @@ enum class Settings(
         "randomizeStagesExecutionOrder",
         "Randomize Stages Execution Order",
         "true",
+        SettingType.BOOLEAN,
         { viewModel -> viewModel.randomizeStagesExecutionOrder },
         { viewModel, value -> viewModel.setRandomizeStagesExecutionOrder(value.toBoolean()) }
+    ),
+    OVERALL_THRESHOLD(
+        "overallThreshold",
+        "Overall Threshold",
+        "0.75",
+        SettingType.DOUBLE,
+        { viewModel -> viewModel.overallThreshold },
+        { viewModel, value -> viewModel.setOverallThreshold(value.toDouble()) }
     );
 
     companion object {
