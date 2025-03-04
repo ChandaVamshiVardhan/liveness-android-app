@@ -22,7 +22,8 @@ class SmileAnalyzer(
     faceDetectorHelper: FaceDetectorHelper,
     faceNotDetectedCallback: (() -> Unit)?,
     multipleFaceDetectedCallback: (() -> Unit)?,
-    onErrorCallback : ((errorCode: Int, error: String) -> Unit)?
+    onErrorCallback : ((errorCode: Int, error: String) -> Unit)?,
+    private val retryCount:Int = 50
 ) : PipelineStage<FaceLandmarkerResult>(
     FaceDetectionType.LANDMARKS_BASED,
     faceLandmarkerHelper,
@@ -30,7 +31,7 @@ class SmileAnalyzer(
     faceNotDetectedCallback = faceNotDetectedCallback,
     multipleFaceDetectedCallback = multipleFaceDetectedCallback,
     onErrorCallback = onErrorCallback,
-    errorOnRetryLimit = false
+    errorOnRetryLimit = false,
 ) {
     companion object {
         private const val THRESHOLD = 0.5
@@ -62,7 +63,9 @@ class SmileAnalyzer(
 
 
     override fun initApiCalls(): List<FaceLivenessAPICall<in FaceLandmarkerResult>> {
-        class SmileAnalyzerAlgorithim:FaceLivenessAPICall<FaceLandmarkerResult>() {
+        class SmileAnalyzerAlgorithim:FaceLivenessAPICall<FaceLandmarkerResult>(
+            retryCount = retryCount
+        ) {
             override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?> {
                 val name = FaceLivenessAlgorithm.SmileDetection.name
                 val result = FaceLivenessResult(name, FaceLivenessAlgorithm.SmileDetection.weightage)

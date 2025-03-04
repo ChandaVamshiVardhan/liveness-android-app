@@ -49,6 +49,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     var onErrorCallback: ((Int, String) -> Unit)? = null
     var maxScore: Double = 0.0
     var faceImageBytesWithMaxScore:ByteArray? = null
+    var showWhiteColorOutsideOval: Boolean = false
 
     init {
         initPaints()
@@ -310,14 +311,15 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
             color = 0xEFFFFFFF.toInt()
             style = Paint.Style.FILL
         }
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-
-        // Set Xfermode to clear the oval shape area
-        paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
-        canvas.drawOval(rect, paint)
-
-        // Reset Xfermode
-        paint.xfermode = null
+        if(showWhiteColorOutsideOval) {
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+            // Set Xfermode to clear the oval shape area
+            paint.xfermode =
+                android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+            canvas.drawOval(rect, paint)
+            // Reset Xfermode
+            paint.xfermode = null
+        }
         canvas.drawOval(rect, boundingBoxPaint)
     }
 

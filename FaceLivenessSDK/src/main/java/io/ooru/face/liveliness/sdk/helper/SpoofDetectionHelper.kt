@@ -58,12 +58,6 @@ class SpoofDetectionHelper {
             //Url encode the color string
             val colorStrParam = URLEncoder.encode(colorStr, "UTF-8")
             requestBuilder.url(url + "?reference_color=${colorStrParam}")
-        } else {
-            val (r, g, b) = Triple(255,255,255)
-            val colorStr = "${r},${g},${b}"
-            //Url encode the color string
-            val colorStrParam = URLEncoder.encode(colorStr, "UTF-8")
-            requestBuilder.url(url + "?reference_color=${colorStrParam}")
         }
 
         val request = requestBuilder.build()
@@ -77,7 +71,13 @@ class SpoofDetectionHelper {
             override fun onResponse(call: Call, response: Response) {
                 if (response.isSuccessful) {
                     response.body?.string()?.let { responseBody ->
-                        val results = algorithm.map { alg ->
+                        //If color is null skip LBP algorithm
+                        val filteredAlgorithms = algorithm.filter { alg ->
+                            (color == null && alg.name == FaceLivenessAlgorithm.LBPAnalyzer.name) ||
+                                    (color != null && alg.name != FaceLivenessAlgorithm.LBPAnalyzer.name)
+                        }
+
+                        val results = filteredAlgorithms.map { alg ->
                             val jsonResponse = JSONObject(responseBody).optJSONObject(alg.name)
                             jsonResponse?.let {
                                 val score = jsonResponse.optDouble(SCORE)

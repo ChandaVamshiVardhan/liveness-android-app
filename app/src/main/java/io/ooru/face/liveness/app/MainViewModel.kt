@@ -73,6 +73,27 @@ class MainViewModel : ViewModel() {
         testingMode = value
     }
 
+    var showColorInsideOval: Boolean = true
+        private set
+
+    fun setShowColorInsideOval(value: Boolean) {
+        showColorInsideOval = value
+    }
+
+    var showWhiteColorOutsideOval: Boolean = true
+        private set
+
+    fun setShowWhiteColorOutsideOval(value: Boolean) {
+        showWhiteColorOutsideOval = value
+    }
+
+    var smileAlgorithmWaitSeconds: Int = 5
+        private set
+
+    fun setSmileAlgorithmWaitSeconds(value: Int) {
+        smileAlgorithmWaitSeconds = value
+    }
+
 
     fun setDelegate(delegate: Int) {
         _delegate = delegate

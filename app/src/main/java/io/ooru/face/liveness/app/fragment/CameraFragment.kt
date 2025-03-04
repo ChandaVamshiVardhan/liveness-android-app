@@ -192,6 +192,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             overlayView.faceLandmarkerHelper = faceLandmarkerHelper
             overlayView.faceDetectorHelper = faceDetectorHelper
             overlayView.faceLivenessPipeline = faceLivenessPipeline
+            overlayView.showWhiteColorOutsideOval = viewModel.showWhiteColorOutsideOval
 
             overlayView.faceNotDetectedCallback = faceLivenessPipeline::onFaceNotDetected
             overlayView.multipleFaceDetectedCallback = faceLivenessPipeline::onMultipleFacesDetected
@@ -213,14 +214,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 faceDetectorHelper,
                 ::handleFaceNotDetected,
                 ::handleMultipleFacesDetected,
-                ::handleErrorOccurred
-            ),
-            CombinedSpoofDetectionAnalyzer(
-                faceLandmarkerHelper,
-                faceDetectorHelper,
-                ::handleFaceNotDetected,
-                ::handleMultipleFacesDetected,
-                ::handleErrorOccurred
+                ::handleErrorOccurred,
+                retryCount = viewModel.smileAlgorithmWaitSeconds * viewModel.desiredFPS
             ),
             CombinedSpoofDetectionAnalyzer(
                 faceLandmarkerHelper,
@@ -228,7 +223,16 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 ::handleFaceNotDetected,
                 ::handleMultipleFacesDetected,
                 ::handleErrorOccurred,
-                colorBased = true
+                showColorInsideOval = viewModel.showColorInsideOval
+            ),
+            CombinedSpoofDetectionAnalyzer(
+                faceLandmarkerHelper,
+                faceDetectorHelper,
+                ::handleFaceNotDetected,
+                ::handleMultipleFacesDetected,
+                ::handleErrorOccurred,
+                colorBased = true,
+                showColorInsideOval = viewModel.showColorInsideOval
             )
         ) as List<PipelineStage<in TaskResult>>
 

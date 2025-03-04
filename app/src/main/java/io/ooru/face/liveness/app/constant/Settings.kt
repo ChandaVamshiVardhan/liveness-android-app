@@ -74,6 +74,33 @@ enum class Settings(
         minValue = "0",
         maxValue = "1",
         step = "0.01"
+    ),
+    SHOW_COLOR_INSIDE_OVAL(
+        "showColorInsideOval",
+        "Show Color inside oval",
+        "true",
+        SettingType.BOOLEAN,
+        { viewModel -> viewModel.showColorInsideOval },
+        { viewModel, value -> viewModel.setShowColorInsideOval(value.toBoolean()) }
+    ),
+    SHOW_WHITE_COLOR_OUTSIDE_OVAL(
+    "showWhiteColorOutsideOval",
+    "Show White Color outside oval",
+    "false",
+    SettingType.BOOLEAN,
+    { viewModel -> viewModel.showWhiteColorOutsideOval },
+    { viewModel, value -> viewModel.setShowWhiteColorOutsideOval(value.toBoolean()) }
+    ),
+    SMILE_ALGORITHM_WAIT_SECONDS(
+        "smileAlgorithmWaitSeconds",
+        "Smile algorithm wait time (s)",
+        "5",
+        SettingType.INT,
+        { viewModel -> viewModel.smileAlgorithmWaitSeconds },
+        { viewModel, value -> viewModel.setSmileAlgorithmWaitSeconds(value.toInt()) },
+        minValue = "1",
+        maxValue = "60",
+        step = "1"
     );
 
     companion object {

@@ -1,9 +1,9 @@
 package io.ooru.face.liveliness.sdk.pipeline.alg
 
 sealed class Color(val colorCode:Int) {
-    object Red : Color(0xEFFF0000.toInt())
-    object Green : Color(0xEF00FF00.toInt())
-    object Blue : Color(0xEF0000FF.toInt())
+    object Red : Color(0xFFFF0000.toInt())
+    object Green : Color(0xFF00FF00.toInt())
+    object Blue : Color(0xFF0000FF.toInt())
     companion object {
         fun values(): List<Color> {
             return listOf(Red, Green, Blue)

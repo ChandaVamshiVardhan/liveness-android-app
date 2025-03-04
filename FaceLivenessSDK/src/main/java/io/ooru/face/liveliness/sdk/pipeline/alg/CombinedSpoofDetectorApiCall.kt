@@ -19,7 +19,8 @@ class CombinedSpoofDetectorApiCall(
     private val color: Color?,
     private val spoofDetectionHelper: SpoofDetectionHelper,
     retryCount:Int = 5,
-    private val skipFramesCountBeforeProcessing: Int = 0
+    private val skipFramesCountBeforeProcessing: Int = 0,
+    private val showColorInsideOval: Boolean = false
 ) : FaceLivenessAPICall<FaceDetectorResult>(retryCount=retryCount) {
     private var currentFrameCount = 0
 
@@ -66,17 +67,28 @@ class CombinedSpoofDetectorApiCall(
 
     private fun showColoredShape(canvas: Canvas?, boundingBoxRect: RectF?) {
         if (canvas != null && boundingBoxRect != null && this@CombinedSpoofDetectorApiCall.color != null) {
-            // Draw 90% opaque white background all over the screen
+            // Draw the color outside the oval
             val paint = Paint().apply {
                 this.color = this@CombinedSpoofDetectorApiCall.color.colorCode
                 this.style = Paint.Style.FILL
             }
-
             canvas.drawRect(0f, 0f, canvas.width.toFloat(), canvas.height.toFloat(), paint)
 
-            // Clear the oval shape area
-            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+            if (showColorInsideOval) {
+                // Draw the same color with 10% transparency inside the oval
+                paint.color = getTransparentColor(this@CombinedSpoofDetectorApiCall.color.colorCode, 0.1)
+                paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.XOR)
+            } else {
+                // Clear the oval shape area
+                paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+            }
+
             canvas.drawOval(boundingBoxRect, paint)
         }
+    }
+    private fun getTransparentColor(color: Int, transparencyRatio:Double): Int {
+        val alpha = (color shr 24) and 0xFF // Extract alpha
+        val newAlpha = (alpha * transparencyRatio).toInt() // Reduce alpha to 90%
+        return (newAlpha shl 24) or (color and 0x00FFFFFF) // Reconstruct color
     }
 }

@@ -7,7 +7,7 @@ import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 import java.util.concurrent.CountDownLatch
 
-abstract class FaceLivenessAPICall<T>(val colored:Boolean = false, var retryCount:Int = 50) {
+abstract class FaceLivenessAPICall<T>(val colored:Boolean = false, val retryCount:Int = 20) {
     var currentRetryIndex: Int = 0
     var scoresMap: MutableMap<String, MutableList<Double>> = mutableMapOf()
     val algorithms: List<FaceLivenessAlgorithm> = listOf(
