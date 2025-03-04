@@ -7,11 +7,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
+import io.ooru.face.liveness.app.MainViewModel
 import io.ooru.face.liveness.app.R
 
 class InitialFragment : Fragment() {
     var startButton: Button? = null
+    private val viewModel: MainViewModel by activityViewModels()
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -30,8 +33,8 @@ class InitialFragment : Fragment() {
 
     override fun onPrepareOptionsMenu(menu: Menu) {
         super.onPrepareOptionsMenu(menu)
-//        val toggleCameraMenuItem = menu.findItem(R.id.action_toggle_camera)
-//        toggleCameraMenuItem?.setVisible(false)
+        val exportMenuItem = menu.findItem(R.id.action_export)
+        exportMenuItem?.setVisible(viewModel.testingMode)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

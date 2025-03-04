@@ -22,6 +22,8 @@ class FaceLivenessResultDatabaseHelper(context: Context) : SQLiteOpenHelper(cont
         const val COLUMN_TIMESTAMP = "timestamp"
         const val COLUMN_TRANSACTION_ID = "transaction_id"
         const val COLUMN_IMAGE_FILE = "image_file_path"
+        const val COLUMN_TEST_RESULT = "test_result"
+
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -37,7 +39,8 @@ class FaceLivenessResultDatabaseHelper(context: Context) : SQLiteOpenHelper(cont
                 $COLUMN_STATUS TEXT,
                 $COLUMN_TIMESTAMP INTEGER,
                 $COLUMN_TRANSACTION_ID TEXT,
-                $COLUMN_IMAGE_FILE TEXT
+                $COLUMN_IMAGE_FILE TEXT,
+                $COLUMN_TEST_RESULT TEXT
             )
         """.trimIndent()
         db.execSQL(createTable)

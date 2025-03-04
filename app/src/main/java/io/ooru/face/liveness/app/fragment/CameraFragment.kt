@@ -48,6 +48,7 @@ import io.ooru.face.liveness.app.db.FaceLivenessResultDatabaseHelper
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -252,20 +253,61 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         context?. let {
             imageFilePath = saveDetectedImage(it, transactionId)
         }
+        var latch:CountDownLatch? = null
 
         //If viewModel.saveResults is true, save all the FaceLivenessResults of all stages in FaceLivenessPipeline to a sqlite table
         if (viewModel.saveResults) {
+            // Check for testing mode
             val allResults = mutableListOf<FaceLivenessResult>()
             allResults.addAll(faceLivenessPipeline.stages.flatMap { it -> it.results })
-            faceLivenessPipeline.finalResult?. let {allResults.add(it)}
-            //Save allResults to a sqlite table
-            context?. let {
-                val transactionId = UUID.randomUUID().toString()
-                saveToTable(it, allResults, transactionId, imageFilePath)
+            faceLivenessPipeline.finalResult?. let {
+                if (viewModel.testingMode && context != null) {
+                    // Show PASS/FAIL dialog
+                    latch = showPassFailDialog(it)
+                }
+                allResults.add(it)
             }
+
+            Thread {
+                //Wait in background thread for the user to select PASS/FAIL
+                latch?.let {
+                    it.await()
+                }
+                //Save allResults to a sqlite table
+                context?. let {
+                    saveToTable(it, allResults, transactionId, imageFilePath)
+                    finishActivityWithResult(result.faceResult, imageFilePath)
+                }
+            }.start()
         }
 
-        finishActivityWithResult(result.faceResult, imageFilePath)
+
+
+    }
+
+    private fun showPassFailDialog(faceLivenessResult: FaceLivenessResult): CountDownLatch {
+        val latch = CountDownLatch(1)
+
+        activity?.runOnUiThread {
+            val dialog = AlertDialog.Builder(requireContext())
+                .setTitle("Testing Mode")
+                .setMessage("Current result is: ${faceLivenessResult.faceResult}. Is it PASS/FAIL?")
+                .setPositiveButton("PASS") { _, _ ->
+                    faceLivenessResult.testResult = "PASS"
+                    latch.countDown()
+                }
+                .setNegativeButton("FAIL") { _, _ ->
+                    faceLivenessResult.testResult = "FAIL"
+                    latch.countDown()
+                }
+                .setOnCancelListener {
+                    latch.countDown()
+                }
+                .create()
+            dialog.show()
+        }
+
+        return latch
 
     }
 
@@ -364,6 +406,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 put(FaceLivenessResultDatabaseHelper.COLUMN_STATUS, result.status.toString())
                 put(FaceLivenessResultDatabaseHelper.COLUMN_TIMESTAMP, result.timestamp)
                 put(FaceLivenessResultDatabaseHelper.COLUMN_TRANSACTION_ID, transactionId)
+                put(FaceLivenessResultDatabaseHelper.COLUMN_TEST_RESULT, result.testResult)
                 if(result == faceLivenessPipeline.finalResult && imageFileName != null) {
                     put(FaceLivenessResultDatabaseHelper.COLUMN_IMAGE_FILE, imageFileName)
                 }

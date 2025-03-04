@@ -58,12 +58,19 @@ class MainViewModel : ViewModel() {
     private val _cameraFacing = MutableLiveData(CameraSelector.LENS_FACING_FRONT)
     val cameraFacing: LiveData<Int> get() = _cameraFacing
 
-    private var _overallThreshold: Double = 0.5
+    private var _overallThreshold: Double = 0.75
 
     val overallThreshold: Double get() = _overallThreshold
 
     fun setOverallThreshold(value: Double) {
         _overallThreshold = value
+    }
+
+    var testingMode: Boolean = false
+        private set
+
+    fun setTestingMode(value: Boolean) {
+        testingMode = value
     }
 
 

@@ -24,7 +24,7 @@ class ExportHelper {
                 exportDir.mkdirs()
             }
 
-            val backupFolder = File(exportDir, "backup")
+            val backupFolder = File(exportDir, "db")
             try {
                 SqliteExporter.export(db, backupFolder)
             } catch (e: IOException) {
