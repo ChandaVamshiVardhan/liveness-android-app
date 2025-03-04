@@ -232,7 +232,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         ) as List<PipelineStage<in TaskResult>>
 
         if(viewModel.randomizeStagesExecutionOrder) {
-            stages = stages.shuffled()
+            //Keep the first stage unshuffled and shuffle the rest of the stages in stages list
+            stages = stages.take(1) + stages.drop(1).shuffled()
         }
         return FaceLivenessPipeline(
             stages,
@@ -620,5 +621,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         val exportMenuItem = menu.findItem(R.id.action_export)
         exportMenuItem?.isVisible = false
         menu.findItem(R.id.action_toggle_camera).setVisible(false)
+        val settingsItem = menu.findItem(R.id.action_settings)
+        settingsItem?.isVisible = false
     }
 }

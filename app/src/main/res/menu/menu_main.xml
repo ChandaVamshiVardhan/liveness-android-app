@@ -1,13 +1,18 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_export"
-        android:title="@string/export_test_results"
-        android:icon="@drawable/ic_export_light"
-        app:showAsAction="ifRoom" />
-    <item
         android:id="@+id/action_toggle_camera"
         android:title="Toggle Camera"
         android:icon="@drawable/ic_camera_toggle_light"
         app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_settings"
+        android:title="Settings"
+        android:orderInCategory="100"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_export"
+        android:title="@string/export_test_results"
+        android:icon="@drawable/ic_export_light"
+        app:showAsAction="never" />
 </menu>

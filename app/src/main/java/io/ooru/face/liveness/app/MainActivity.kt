@@ -12,8 +12,10 @@ import androidx.camera.core.CameraSelector
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.navigation.fragment.NavHostFragment
+import io.ooru.face.liveness.app.constant.Settings
 import io.ooru.face.liveness.app.databinding.ActivityMainBinding
 import io.ooru.face.liveness.app.db.ExportHelper
+import io.ooru.face.liveness.app.db.SettingsDBHelper
 import java.io.File
 
 class MainActivity : AppCompatActivity() {
@@ -70,6 +72,11 @@ class MainActivity : AppCompatActivity() {
                 viewModel.toggleCameraFacing()
                 true
             }
+            R.id.action_settings -> {
+                // Show settings activity
+                startActivity(Intent(this, SettingsActivity::class.java))
+                true
+            }
             else -> super.onOptionsItemSelected(item)
         }
     }
@@ -82,5 +89,21 @@ class MainActivity : AppCompatActivity() {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(Intent.createChooser(intent, "Share Test Results"))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applySettings()
+    }
+
+    private fun applySettings() {
+        val dbHelper = SettingsDBHelper(this)
+        val settings = dbHelper.allSettings
+
+        settings.forEach { setting ->
+            Settings.getSettingsFor(setting.property).ifPresent { prop ->
+                prop.setter(viewModel, setting.value)
+            }
+        }
     }
 }
