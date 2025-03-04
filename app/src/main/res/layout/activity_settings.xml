@@ -9,7 +9,7 @@
         android:id="@+id/title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Select your options:"
+        android:text="@string/select_your_options"
         android:textSize="24sp"
         android:paddingBottom="8dp" />
 
@@ -17,7 +17,7 @@
         android:id="@+id/description"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="For the purpose of complete analysis, please keep them enabled. Saved files can be deleted when needed by clearing the app data."
+        android:text="@string/settings_description"
         android:textSize="16sp"
         android:paddingBottom="8dp" />
 
