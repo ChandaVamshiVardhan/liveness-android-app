@@ -95,11 +95,23 @@ class SettingsActivity : AppCompatActivity() {
                         valueNumberPicker.visibility = View.VISIBLE
                         valueEditText.visibility = View.GONE
                         valueSpinner.visibility = View.GONE
-                        valueNumberPicker.minValue = settingEnum.minValue?.toInt() ?: 0
-                        valueNumberPicker.maxValue = settingEnum.maxValue?.toInt() ?: 100
-                        valueNumberPicker.value = setting.value.toInt()
+
+                        val minValue = settingEnum.minValue?.toInt() ?: 0
+                        val maxValue = settingEnum.maxValue?.toInt() ?: 100
+                        val step = settingEnum.step?.toInt() ?: 1
+
+                        val displayedValues = (minValue..maxValue step step).map { it.toString() }.toTypedArray()
+                        valueNumberPicker.minValue = 0
+                        valueNumberPicker.maxValue = displayedValues.size - 1
+                        valueNumberPicker.displayedValues = displayedValues
+
+                        val currentValue = setting.value.toInt()
+                        val currentIndex = (currentValue - minValue) / step
+                        valueNumberPicker.value = currentIndex
+
                         valueNumberPicker.setOnValueChangedListener { _, _, newVal ->
-                            dbHelper!!.saveSetting(setting.property, newVal.toString())
+                            val newValue = minValue + (newVal * step)
+                            dbHelper!!.saveSetting(setting.property, newValue.toString())
                         }
                     }
                     SettingType.DOUBLE -> {
@@ -107,11 +119,28 @@ class SettingsActivity : AppCompatActivity() {
                         valueNumberPicker.visibility = View.VISIBLE
                         valueEditText.visibility = View.GONE
                         valueSpinner.visibility = View.GONE
-                        valueNumberPicker.minValue = (settingEnum.minValue?.toDouble() ?: 0.0).toInt()
-                        valueNumberPicker.maxValue = (settingEnum.maxValue?.toDouble() ?: 100.0).toInt()
-                        valueNumberPicker.value = setting.value.toDouble().toInt()
+
+                        val minValue = settingEnum.minValue?.toDouble() ?: 0.0
+                        val maxValue = settingEnum.maxValue?.toDouble() ?: 100.0
+                        val step = settingEnum.step?.toDouble() ?: 1.0
+
+                        val displayedValues = generateSequence(minValue) { it + step }
+                            .takeWhile { it <= maxValue }
+                            .map { String.format("%.2f", it) }
+                            .toList()
+                            .toTypedArray()
+
+                        valueNumberPicker.minValue = 0
+                        valueNumberPicker.maxValue = displayedValues.size - 1
+                        valueNumberPicker.displayedValues = displayedValues
+
+                        val currentValue = setting.value.toDouble()
+                        val currentIndex = ((currentValue - minValue) / step).toInt()
+                        valueNumberPicker.value = currentIndex
+
                         valueNumberPicker.setOnValueChangedListener { _, _, newVal ->
-                            dbHelper!!.saveSetting(setting.property, newVal.toDouble().toString())
+                            val newValue = minValue + (newVal * step)
+                            dbHelper!!.saveSetting(setting.property, newValue.toString())
                         }
                     }
                     SettingType.OPTIONS -> {

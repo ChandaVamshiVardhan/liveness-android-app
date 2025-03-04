@@ -38,7 +38,7 @@ enum class Settings(
         { viewModel, value -> viewModel.setDesiredFPS(value.toInt()) },
         minValue = "5",
         maxValue = "60",
-        step = "1"
+        step = "5"
     ),
     EXPORT_IMAGES(
         "exportImages",
@@ -62,7 +62,10 @@ enum class Settings(
         "0.75",
         SettingType.DOUBLE,
         { viewModel -> viewModel.overallThreshold },
-        { viewModel, value -> viewModel.setOverallThreshold(value.toDouble()) }
+        { viewModel, value -> viewModel.setOverallThreshold(value.toDouble()) },
+        minValue = "0",
+        maxValue = "1",
+        step = "0.01"
     );
 
     companion object {
