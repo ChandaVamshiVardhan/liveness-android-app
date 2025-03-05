@@ -97,62 +97,82 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
         return "${this.javaClass.simpleName}(detectionType=$detectionType, status=$status, errorMessage=$errorMessage)"
     }
 
-    fun onFaceDetectedInBounds(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect: RectF?, context : Context?=null) {
+    fun onFaceDetectedInBounds(taskResult: T?, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect: RectF?, context : Context?=null,previousStages: List<PipelineStage<TaskResult>>) {
         if (currentAPICallIndex < apiCalls.size) {
             val apiCall = apiCalls[currentAPICallIndex]
-            val (status, latch) = apiCall.process(taskResult, imageBytes, canvas,boundingBoxRect, context){ results ->
+            val (status, latch) = apiCall.process(
+                taskResult,
+                imageBytes,
+                canvas,
+                boundingBoxRect,
+                context,
+                previousStages
+            ) { results ->
                 currentInprogressResults = null
                 val successResults = results.filter { it.status == Status.SUCCESS }
                 val inProgressResults = results.filter { it.status == Status.IN_PROGRESS }
-                if(successResults.isNotEmpty()) {
-                    successResults.forEach {successResult ->
-                        if(apiCall.scoresMap.containsKey(successResult.algorithmName).not()) {
+                if (successResults.isNotEmpty()) {
+                    successResults.forEach { successResult ->
+                        if (apiCall.scoresMap.containsKey(successResult.algorithmName).not()) {
                             apiCall.scoresMap.put(successResult.algorithmName, mutableListOf())
                         }
-                        apiCall.scoresMap.get(successResult.algorithmName)!!.add(successResult.score)
-                        successResult.score = reduceToSingleScore(apiCall.scoresMap.get(successResult.algorithmName)!!)
+                        apiCall.scoresMap.get(successResult.algorithmName)!!
+                            .add(successResult.score)
+                        successResult.score =
+                            reduceToSingleScore(apiCall.scoresMap.get(successResult.algorithmName)!!)
                     }
 
                     this.results.addAll(results)
 
-                } else if(inProgressResults.isNotEmpty()) {
-                    inProgressResults.forEach{inProgressResult ->
-                        if(apiCall.scoresMap.containsKey(inProgressResult.algorithmName).not()) {
-                            apiCall.scoresMap.put(inProgressResult.algorithmName, mutableListOf())
+                } else if (inProgressResults.isNotEmpty()) {
+                    inProgressResults.forEach { inProgressResult ->
+                        if (apiCall.scoresMap.containsKey(inProgressResult.algorithmName)
+                                .not()
+                        ) {
+                            apiCall.scoresMap.put(
+                                inProgressResult.algorithmName,
+                                mutableListOf()
+                            )
                         }
-                        apiCall.scoresMap.get(inProgressResult.algorithmName)!!.add(inProgressResult.score)
-                        inProgressResult.score = reduceToSingleScore(apiCall.scoresMap.get(inProgressResult.algorithmName)!!)
+                        apiCall.scoresMap.get(inProgressResult.algorithmName)!!
+                            .add(inProgressResult.score)
+                        inProgressResult.score =
+                            reduceToSingleScore(apiCall.scoresMap.get(inProgressResult.algorithmName)!!)
                     }
 
                     currentInprogressResults = inProgressResults
-
-                    if(apiCall.currentRetryIndex >= apiCall.retryCount ) {
-                        if(!errorOnRetryLimit) {
-                            // Continuing with whatever score we have
-                            inProgressResults.forEach{it.status = Status.SUCCESS}
-                            this.results.addAll(inProgressResults)
+                    if (apiCall.retryCount != -1) {
+                        if (apiCall.currentRetryIndex >= apiCall.retryCount) {
+                            if (!errorOnRetryLimit) {
+                                // Continuing with whatever score we have
+                                inProgressResults.forEach { it.status = Status.SUCCESS }
+                                this.results.addAll(inProgressResults)
+                            }
                         }
                     }
                 }
 
                 val errorResult = results.firstOrNull { it.status == Status.ERROR }
-                if(errorResult != null) {
+                if (errorResult != null) {
                     status = Status.ERROR
                     errorMessage = errorResult.errorMessage
                 }
             }
 
-            if(status == Status.SUCCESS) {
+            if (status == Status.SUCCESS) {
                 currentAPICallIndex++
+                this.status = Status.SUCCESS
             } else if (status == Status.IN_PROGRESS) {
-                apiCall.currentRetryIndex++
-                if(apiCall.currentRetryIndex >= apiCall.retryCount ) {
-                    if(errorOnRetryLimit) {
-                        this.status = Status.ERROR
-                        errorMessage = "Waiting time limit reached"
-                    }else {
-                        // Continuing with whatever score we have
-                        currentAPICallIndex++
+                if (apiCall.retryCount != -1) {
+                    apiCall.currentRetryIndex++
+                    if (apiCall.currentRetryIndex >= apiCall.retryCount) {
+                        if (errorOnRetryLimit) {
+                            this.status = Status.ERROR
+                            errorMessage = "Waiting time limit reached"
+                        } else {
+                            // Continuing with whatever score we have
+                            currentAPICallIndex++
+                        }
                     }
                 }
             }
@@ -160,7 +180,8 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                 this.status = Status.ERROR
                 errorMessage = "Error in ${apiCall.javaClass.simpleName}"
             }
-            latch?.let {latches.add(it)}
+            latch?.let { latches.add(it) }
+
 
         } else {
             status = Status.SUCCESS

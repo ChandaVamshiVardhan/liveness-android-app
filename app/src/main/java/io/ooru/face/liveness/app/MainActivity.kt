@@ -14,13 +14,13 @@ import androidx.core.content.FileProvider
 import androidx.navigation.fragment.NavHostFragment
 import io.ooru.face.liveness.app.constant.Settings
 import io.ooru.face.liveness.app.databinding.ActivityMainBinding
-import io.ooru.face.liveness.app.db.ExportHelper
 import io.ooru.face.liveness.app.db.SettingsDBHelper
 import java.io.File
 
 class MainActivity : AppCompatActivity() {
     private lateinit var activityMainBinding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
+    private val exportViewModel= ExportViewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +39,10 @@ class MainActivity : AppCompatActivity() {
         // Observe cameraFacing LiveData
         viewModel.cameraFacing.observe(this) { facing ->
             updateToggleCameraActionBackground(facing)
+        }
+
+        exportViewModel.exportResult.observe(this) { zipFile ->
+            zipFile?.let { shareFile(it) }
         }
     }
 
@@ -64,8 +68,7 @@ class MainActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.action_export -> {
-                val zipFile = ExportHelper.exportTestResults(this, viewModel.exportImages)
-                shareFile(zipFile)
+                exportViewModel.exportTestResults(this, viewModel.exportImages)
                 true
             }
             R.id.action_toggle_camera -> {

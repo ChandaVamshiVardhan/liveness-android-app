@@ -76,17 +76,19 @@ class ExportHelper {
                     }
                 }
             } else {
-                if (addedFiles.contains(file.absolutePath)) {
-                    return
-                }
-                addedFiles.add(file.absolutePath)
+                if(file.exists()) {
+                    if (addedFiles.contains(file.absolutePath)) {
+                        return
+                    }
+                    addedFiles.add(file.absolutePath)
 
-                FileInputStream(file).use { fis ->
-                    val entryName = parentDir + file.name
-                    val zipEntry = ZipEntry(entryName)
-                    zos.putNextEntry(zipEntry)
-                    fis.copyTo(zos)
-                    zos.closeEntry()
+                    FileInputStream(file).use { fis ->
+                        val entryName = parentDir + file.name
+                        val zipEntry = ZipEntry(entryName)
+                        zos.putNextEntry(zipEntry)
+                        fis.copyTo(zos)
+                        zos.closeEntry()
+                    }
                 }
             }
         }

@@ -40,6 +40,7 @@ import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessResult
 import io.ooru.face.liveliness.sdk.pipeline.PipelineStage
 import io.ooru.face.liveliness.sdk.pipeline.SmileAnalyzer
+import io.ooru.face.liveliness.sdk.pipeline.WaitForResponses
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveness.app.MainViewModel
 import io.ooru.face.liveness.app.OverlayView
@@ -237,12 +238,18 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 colorBased = true,
                 showColorInsideOval = viewModel.showColorInsideOval,
                 getDebugImages = viewModel.needsDebugImages
+            ),
+            WaitForResponses(
+                faceLandmarkerHelper,
+                faceDetectorHelper,
+                ::handleMultipleFacesDetected,
+                ::handleErrorOccurred
             )
         ) as List<PipelineStage<in TaskResult>>
 
         if(viewModel.randomizeStagesExecutionOrder) {
-            //Keep the first stage unshuffled and shuffle the rest of the stages in stages list
-            stages = stages.take(1) + stages.drop(1).shuffled()
+            //Keep the first stage and last stages unshuffled and shuffle the rest of the stages in stages list
+            stages = stages.take(1) + stages.drop(1).dropLast(1).shuffled() + stages.takeLast(1)
         }
         return FaceLivenessPipeline(
             stages,

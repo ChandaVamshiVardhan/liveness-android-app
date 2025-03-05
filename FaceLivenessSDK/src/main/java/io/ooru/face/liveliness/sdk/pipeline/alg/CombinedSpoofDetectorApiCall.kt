@@ -7,11 +7,13 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.util.Log
+import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
 import io.ooru.face.liveliness.sdk.R
 import io.ooru.face.liveliness.sdk.helper.SpoofDetectionHelper
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessAPICall
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessResult
+import io.ooru.face.liveliness.sdk.pipeline.PipelineStage
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 import java.util.concurrent.CountDownLatch
 
@@ -26,11 +28,12 @@ class CombinedSpoofDetectorApiCall(
     private var currentFrameCount = 0
 
     override fun process(
-        taskResult: FaceDetectorResult,
+        taskResult: FaceDetectorResult?,
         imageBytes: ByteArray?,
         canvas: Canvas?,
         boundingBoxRect: RectF?,
         context: Context?,
+        previousStages: List<PipelineStage<TaskResult>>,
         resultsConsumer: (List<FaceLivenessResult>) -> Unit
     ): Pair<Status, CountDownLatch?> {
         Log.d("CombinedSpoofDetectorApiCall", "Processing detected face")

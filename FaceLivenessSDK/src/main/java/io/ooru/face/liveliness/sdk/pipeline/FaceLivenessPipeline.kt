@@ -21,7 +21,8 @@ class FaceLivenessPipeline(
 ) {
 
     private var isEnded : Boolean = false
-    private var currentStageIndex: Int = 0
+    var currentStageIndex: Int = 0
+        private set
     var finalResult: FaceLivenessResult? = null
 
     val progressBarPaint = Paint().apply {
@@ -122,26 +123,30 @@ class FaceLivenessPipeline(
 
     fun onFaceNotDetected() {
         if(isEnded) return
-        stages[currentStageIndex].faceNotDetectedCallback?.let {
-            stages[currentStageIndex].status = Status.ERROR
-            stages[currentStageIndex].errorMessage = "Face not detected"
-            stages[currentStageIndex].faceNotDetectedCallback?.invoke()
+        if(currentStageIndex < stages.size - 1) {
+            stages[currentStageIndex].faceNotDetectedCallback?.let {
+                stages[currentStageIndex].status = Status.ERROR
+                stages[currentStageIndex].errorMessage = "Face not detected"
+                stages[currentStageIndex].faceNotDetectedCallback?.invoke()
 
-            currentStageIndex++
-            isEnded = true
+                currentStageIndex++
+                isEnded = true
+            }
         }
 
     }
 
     fun onMultipleFacesDetected() {
         if(isEnded) return
-        stages[currentStageIndex].multipleFaceDetectedCallback?.let {
-            stages[currentStageIndex].status = Status.ERROR
-            stages[currentStageIndex].errorMessage = "Multiple face detected"
-            stages[currentStageIndex].multipleFaceDetectedCallback?.invoke()
+        if(currentStageIndex < stages.size - 1) {
+            stages[currentStageIndex].multipleFaceDetectedCallback?.let {
+                stages[currentStageIndex].status = Status.ERROR
+                stages[currentStageIndex].errorMessage = "Multiple face detected"
+                stages[currentStageIndex].multipleFaceDetectedCallback?.invoke()
+            }
+            currentStageIndex++
+            isEnded = true
         }
-        currentStageIndex++
-        isEnded = true
     }
 
     fun onError(errorCode: Int, error: String) {
@@ -156,7 +161,7 @@ class FaceLivenessPipeline(
     }
 
     fun onFaceDetectedInBounds(
-        taskResult: TaskResult,
+        taskResult: TaskResult?,
         imageBytes: ByteArray?,
         canvas: Canvas? = null,
         boundingBoxRect: RectF? = null,
@@ -164,14 +169,17 @@ class FaceLivenessPipeline(
         showDebuggingAnnotations: Boolean = false
     ) {
         if(isEnded) return
+        val previousStages = if (currentStageIndex == 0) listOf() else stages.subList(0, currentStageIndex - 1)
         if(stages[currentStageIndex].detectionType == FaceDetectionType.LANDMARKS_BASED) {
             if(taskResult is FaceLandmarkerResult) {
-                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceLandmarkerResult, imageBytes, canvas, boundingBoxRect, context)
+                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceLandmarkerResult, imageBytes, canvas, boundingBoxRect, context, previousStages)
+            }
+        } else if(stages[currentStageIndex].detectionType == FaceDetectionType.KEYPOINTS_BASED) {
+            if(taskResult is FaceDetectorResult) {
+                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceDetectorResult, imageBytes, canvas, boundingBoxRect, context, previousStages)
             }
         } else {
-            if(taskResult is FaceDetectorResult) {
-                stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceDetectorResult, imageBytes, canvas, boundingBoxRect, context)
-            }
+            stages[currentStageIndex].onFaceDetectedInBounds(null, null, canvas, null, null, previousStages)
         }
         var lastY = 0F
         if(showDebuggingAnnotations && canvas != null) {

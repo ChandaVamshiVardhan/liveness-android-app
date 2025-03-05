@@ -10,6 +10,7 @@ import android.util.Log
 import android.widget.Toast
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.components.containers.Category
+import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
@@ -66,7 +67,7 @@ class SmileAnalyzer(
         class SmileAnalyzerAlgorithim:FaceLivenessAPICall<FaceLandmarkerResult>(
             retryCount = retryCount
         ) {
-            override fun process(taskResult: FaceLandmarkerResult, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?> {
+            override fun process(taskResult: FaceLandmarkerResult?, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, previousStages: List<PipelineStage<TaskResult>>, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?> {
                 val name = FaceLivenessAlgorithm.SmileDetection.name
                 val result = FaceLivenessResult(name, FaceLivenessAlgorithm.SmileDetection.weightage)
                 Log.d(name, "Processing detected face")

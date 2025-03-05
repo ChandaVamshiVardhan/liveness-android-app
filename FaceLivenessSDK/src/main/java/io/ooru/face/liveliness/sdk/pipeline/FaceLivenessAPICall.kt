@@ -3,6 +3,7 @@ package io.ooru.face.liveliness.sdk.pipeline
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
+import com.google.mediapipe.tasks.core.TaskResult
 import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
 import java.util.concurrent.CountDownLatch
@@ -17,6 +18,6 @@ abstract class FaceLivenessAPICall<T>(val colored:Boolean = false, val retryCoun
         FaceLivenessAlgorithm.ShadowAnalyzer,
         FaceLivenessAlgorithm.FlashAnalyzer
     )
-    abstract fun process(taskResult: T, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect:RectF? = null,
-                         context : Context?=null, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?>
+    abstract fun process(taskResult: T?, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect:RectF? = null,
+                         context : Context?=null, previousStages: List<PipelineStage<TaskResult>>, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?>
 }

@@ -20,6 +20,7 @@ import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
+import io.ooru.face.liveliness.sdk.pipeline.WaitForResponses
 import io.ooru.face.liveliness.sdk.pipeline.constants.ErrorCodes
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
@@ -90,11 +91,16 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
         if (faceLivenessPipeline?.isEnded() == true) {
             clear()
-            drawFinalisingState(canvas, "Face Liveness Score Calculated")
+            drawFinalisingState(canvas, "Face Liveness Check finished.")
             return
         } else {
-            // Draw the oval-shaped bounding box
-            drawBoundingBox(canvas)
+            if(faceLivenessPipeline != null && faceLivenessPipeline!!.currentStageIndex == faceLivenessPipeline!!.stages.size - 1) {
+                faceLivenessPipeline!!.onFaceDetectedInBounds(null, null, canvas, null, context, showDebuggingAnnotations)
+                return
+            } else {
+                // Draw the oval-shaped bounding box
+                drawBoundingBox(canvas)
+            }
         }
 
         // Clear previous drawings if results exist but have no face landmarks
@@ -138,7 +144,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         canvas?.drawRect(0f, 0f, canvas.width.toFloat(), canvas.height.toFloat(), paint)
         val textPaint = Paint().apply {
             color = Color.BLACK
-            textSize = 40.0f
+            textSize = 60.0f
             textAlign = Paint.Align.CENTER
             textScaleX = 1.0f
         }
