@@ -20,7 +20,8 @@ class CombinedSpoofDetectorApiCall(
     private val spoofDetectionHelper: SpoofDetectionHelper,
     retryCount:Int = 5,
     private val skipFramesCountBeforeProcessing: Int = 0,
-    private val showColorInsideOval: Boolean = false
+    private val showColorInsideOval: Boolean = false,
+    private val getDebugImages: Boolean = false
 ) : FaceLivenessAPICall<FaceDetectorResult>(retryCount=retryCount) {
     private var currentFrameCount = 0
 
@@ -46,7 +47,7 @@ class CombinedSpoofDetectorApiCall(
         if (currentFrameCount > skipFramesCountBeforeProcessing) {
             imageBytes?.let {
                 val baseUrl = context?.getString(R.string.base_url)
-                val latch = spoofDetectionHelper.detectSpoof(baseUrl, it, algorithms, color) { apiResults ->
+                val latch = spoofDetectionHelper.detectSpoof(baseUrl, it, algorithms, color, getDebugImages) { apiResults ->
                     val results = apiResults.map {
                         FaceLivenessAlgorithm.getAlgorithm(it.name)?.let { algorithm ->
                             val result = FaceLivenessResult("${algorithm.name}${colorSuffix}", algorithm.weightage)
@@ -54,6 +55,8 @@ class CombinedSpoofDetectorApiCall(
                             if (it.score > result.score) {
                                 result.score = it.score
                             }
+
+                            result.responseJson = it.responseBody
                             result
                         }
                     }.filterNotNull()

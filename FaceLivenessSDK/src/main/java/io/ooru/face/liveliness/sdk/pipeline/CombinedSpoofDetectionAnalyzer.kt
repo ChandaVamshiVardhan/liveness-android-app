@@ -14,7 +14,8 @@ class CombinedSpoofDetectionAnalyzer(
     multipleFaceDetectedCallback: (() -> Unit)?,
     onErrorCallback : ((errorCode: Int, error: String) -> Unit)?,
     private val colorBased: Boolean = false,
-    private val showColorInsideOval: Boolean = false
+    private val showColorInsideOval: Boolean = false,
+    private val getDebugImages: Boolean = false
 ) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.KEYPOINTS_BASED,
     faceLandmarkerHelper,
@@ -38,7 +39,8 @@ class CombinedSpoofDetectionAnalyzer(
                     spoofDetectionHelper = spoofDetectionHelper,
                     retryCount = RETRY_COUNT + SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING,
                     skipFramesCountBeforeProcessing = SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING,
-                    showColorInsideOval = showColorInsideOval
+                    showColorInsideOval = showColorInsideOval,
+                    getDebugImages = getDebugImages
                 )
             }
         } else {
@@ -46,7 +48,8 @@ class CombinedSpoofDetectionAnalyzer(
                 CombinedSpoofDetectorApiCall(
                     color = null,
                     spoofDetectionHelper = spoofDetectionHelper,
-                    skipFramesCountBeforeProcessing = 0
+                    skipFramesCountBeforeProcessing = 0,
+                    getDebugImages = getDebugImages
                 )
             )
         }

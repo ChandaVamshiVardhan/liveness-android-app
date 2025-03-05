@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Base64
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.Menu
@@ -45,14 +46,15 @@ import io.ooru.face.liveness.app.OverlayView
 import io.ooru.face.liveness.app.R
 import io.ooru.face.liveness.app.databinding.FragmentCameraBinding
 import io.ooru.face.liveness.app.db.FaceLivenessResultDatabaseHelper
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-
 
 class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, FaceDetectorHelper.DetectorListener {
     companion object {
@@ -223,7 +225,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 ::handleFaceNotDetected,
                 ::handleMultipleFacesDetected,
                 ::handleErrorOccurred,
-                showColorInsideOval = viewModel.showColorInsideOval
+                showColorInsideOval = viewModel.showColorInsideOval,
+                getDebugImages = viewModel.needsDebugImages
             ),
             CombinedSpoofDetectionAnalyzer(
                 faceLandmarkerHelper,
@@ -232,7 +235,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 ::handleMultipleFacesDetected,
                 ::handleErrorOccurred,
                 colorBased = true,
-                showColorInsideOval = viewModel.showColorInsideOval
+                showColorInsideOval = viewModel.showColorInsideOval,
+                getDebugImages = viewModel.needsDebugImages
             )
         ) as List<PipelineStage<in TaskResult>>
 
@@ -411,6 +415,12 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 put(FaceLivenessResultDatabaseHelper.COLUMN_TIMESTAMP, result.timestamp)
                 put(FaceLivenessResultDatabaseHelper.COLUMN_TRANSACTION_ID, transactionId)
                 put(FaceLivenessResultDatabaseHelper.COLUMN_TEST_RESULT, result.testResult)
+                result.responseJson?.let {
+                    put(
+                        FaceLivenessResultDatabaseHelper.COLUMN_ADDITIONAL_INFO,
+                        storeImagesToFiles(it, transactionId)
+                    )
+                }
                 if(result == faceLivenessPipeline.finalResult && imageFileName != null) {
                     put(FaceLivenessResultDatabaseHelper.COLUMN_IMAGE_FILE, imageFileName)
                 }
@@ -419,6 +429,42 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         }
 
         db.close()
+    }
+
+    fun storeImagesToFiles(jsonObject: JSONObject, transactionId:String): String {
+        context?.let {
+            val externalDir = File(it.getExternalFilesDir(null), "face_liveness/debug_images")
+            if (!externalDir.exists()) {
+                externalDir.mkdirs()
+            }
+
+            fun processJsonObject(jsonObject: JSONObject) {
+                val keys = jsonObject.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val value = jsonObject.get(key)
+                    if (value is JSONObject) {
+                        processJsonObject(value)
+                    } else if (key.toLowerCase().contains("image") && key.toLowerCase().contains("base64") && value is String) {
+                        val base64Image = value
+                        val imageBytes = Base64.decode(base64Image, Base64.DEFAULT)
+                        val imageFile = File(externalDir, "$key-$transactionId.png")
+                        try {
+                            FileOutputStream(imageFile).use { fos ->
+                                fos.write(imageBytes)
+                            }
+                            jsonObject.put(key, imageFile.absolutePath)
+                        } catch (e: IOException) {
+                            Log.d(TAG, "Error saving image file: $e")
+                        }
+                    }
+                }
+            }
+
+            processJsonObject(jsonObject)
+        }
+        return jsonObject.toString()
+
     }
 
     private fun handleFaceNotDetected() {

@@ -4,6 +4,7 @@ import android.util.Log
 import io.ooru.face.liveliness.sdk.pipeline.alg.Color
 import io.ooru.face.liveliness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import okhttp3.*
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
@@ -20,9 +21,9 @@ class SpoofDetectionHelper {
 
     private val client = OkHttpClient()
 
-    fun detectSpoof(baseUrl: String?, imageBytes: ByteArray, algorithms: List<FaceLivenessAlgorithm>, color: Color? = null, callback: (List<ApiResult>) -> Unit): CountDownLatch {
+    fun detectSpoof(baseUrl: String?, imageBytes: ByteArray, algorithms: List<FaceLivenessAlgorithm>, color: Color? = null, getDebugImages: Boolean=false, callback: (List<ApiResult>) -> Unit): CountDownLatch {
         val latch = CountDownLatch(1)
-        makeSpoofDetectionApiCall(imageBytes, "$baseUrl/detect-spoof/", algorithms, color, callback, latch)
+        makeSpoofDetectionApiCall(imageBytes, "$baseUrl/detect-spoof/", algorithms, color, getDebugImages, callback, latch)
         return latch
     }
 
@@ -31,6 +32,7 @@ class SpoofDetectionHelper {
         url: String,
         algorithm: List<FaceLivenessAlgorithm>,
         color: Color?,
+        getDebugImages: Boolean,
         callback: (List<ApiResult>) -> Unit,
         latch: CountDownLatch
     ) {
@@ -51,14 +53,21 @@ class SpoofDetectionHelper {
             .post(requestBody)
             .addHeader("accept", "application/json")
 
+        val urlBuilder = url.toHttpUrlOrNull()?.newBuilder()
         if (color != null) {
             // Add query param color
             val (r, g, b) = color
             val colorStr = "${r},${g},${b}"
-            //Url encode the color string
-            val colorStrParam = URLEncoder.encode(colorStr, "UTF-8")
-            requestBuilder.url(url + "?reference_color=${colorStrParam}")
+            // Url encode the color string
+            urlBuilder?.addQueryParameter("reference_color", colorStr)
         }
+        // If getDebugImages is true, add query param send_debug_images
+        if (getDebugImages) {
+            urlBuilder?.addQueryParameter("send_debug_images", "true")
+        }
+
+        val finalUrl = urlBuilder?.build().toString()
+        requestBuilder.url(finalUrl)
 
         val request = requestBuilder.build()
         Log.d("SpoofDetectionHelper", "Making HTTP request to ${request.url}")
@@ -87,7 +96,7 @@ class SpoofDetectionHelper {
                                     return@let null
                                 }
                                 Log.d("SpoofDetectionHelper", "${alg.name} :: Score: $score, Threshold: $threshold")
-                                ApiResult(alg.name, score, threshold)
+                                ApiResult(alg.name, score, threshold, jsonResponse)
                             }
                         }.filterNotNull()
                         callback(results)
@@ -100,5 +109,5 @@ class SpoofDetectionHelper {
         })
     }
 
-    data class ApiResult(val name: String, val score: Double, val threshold: Double)
+    data class ApiResult(val name: String, val score: Double, val threshold: Double, val responseBody: JSONObject)
 }

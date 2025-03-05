@@ -87,6 +87,13 @@ class MainViewModel : ViewModel() {
         showWhiteColorOutsideOval = value
     }
 
+    var needsDebugImages: Boolean = false
+        private set
+
+    fun setNeedsDebugImages(value: Boolean) {
+        needsDebugImages = value
+    }
+
     var smileAlgorithmWaitSeconds: Int = 5
         private set
 

@@ -56,6 +56,14 @@ enum class Settings(
         { viewModel -> viewModel.exportImages },
         { viewModel, value -> viewModel.exportImages = value.toBoolean() }
     ),
+    GET_DEBUG_IMAGES(
+        "getDebugImages",
+        "Get Debug Images",
+        "false",
+        SettingType.BOOLEAN,
+        { viewModel -> viewModel.needsDebugImages },
+        { viewModel, value -> viewModel.setNeedsDebugImages(value.toBoolean()) }
+    ),
     RANDOMIZE_STAGES_EXECUTION_ORDER(
         "randomizeStagesExecutionOrder",
         "Randomize Stages Execution Order",

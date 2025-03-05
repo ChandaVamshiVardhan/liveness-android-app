@@ -52,7 +52,7 @@
     <string name="_2_the_screen_will_go_full_brightness_for_the_analysis_purposes">2. The screen will go full brightness for the analysis purposes.</string>
     <string name="_3_note_if_face_detection_fails_by_moving_it_away_or_if_more_than_1_face_is_detected_the_process_will_fail">3. *Note: If face detection fails by moving it away or if more than 1 face is detected, the process will fail.</string>
     <string name="export_test_results">Export Test Results</string>
-    <string name="settings_description">For the purpose of complete analysis, please keep them enabled. Saved files can be deleted when needed by clearing the app data.</string>
+    <string name="settings_description">For the purpose of complete analysis, please keep testing and debug related settings enabled. Saved files can be deleted when needed by clearing the app data.</string>
     <string name="select_your_options">Select your options:</string>
 
     <string-array name="delegate_spinner_titles">

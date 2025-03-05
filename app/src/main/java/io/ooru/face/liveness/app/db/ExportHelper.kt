@@ -16,6 +16,9 @@ class ExportHelper {
 
     companion object {
 
+        private val addedFiles = mutableSetOf<String>()
+
+
         fun exportTestResults(context: Context, exportImages : Boolean): File {
             val dbHelper = FaceLivenessResultDatabaseHelper(context)
             val db = dbHelper.readableDatabase
@@ -35,6 +38,8 @@ class ExportHelper {
             if(exportImages) {
                 val imagesDir = File(context.getExternalFilesDir(null), "face_liveness/detected_images")
                 listOfFolders += imagesDir
+                val debugImagesDir = File(context.getExternalFilesDir(null), "face_liveness/debug_images")
+                listOfFolders += debugImagesDir
             }
             //fileName should be in the format face_liveness_export_<datet and imestamp in DDMMYY-HH.mm firnat>.zip
             val fileName = "face_liveness_export_${android.text.format.DateFormat.format("yyMMdd-HH.mm", Date())}.zip"
@@ -71,6 +76,11 @@ class ExportHelper {
                     }
                 }
             } else {
+                if (addedFiles.contains(file.absolutePath)) {
+                    return
+                }
+                addedFiles.add(file.absolutePath)
+
                 FileInputStream(file).use { fis ->
                     val entryName = parentDir + file.name
                     val zipEntry = ZipEntry(entryName)
