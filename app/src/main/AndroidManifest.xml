@@ -57,7 +57,7 @@
                 android:value="true" />
         </activity>
         <activity android:name=".SettingsActivity"
-            android:theme="@style/Theme.AppCompat.DayNight.DarkActionBar" />
+            android:theme="@style/Theme.BioChqFaceLiveness.NoActionBar" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

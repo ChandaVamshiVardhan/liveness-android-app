@@ -75,7 +75,7 @@ enum class Settings(
     OVERALL_THRESHOLD(
         "overallThreshold",
         "Overall Threshold",
-        "0.75",
+        "0.77",
         SettingType.DOUBLE,
         { viewModel -> viewModel.overallThreshold },
         { viewModel, value -> viewModel.setOverallThreshold(value.toDouble()) },

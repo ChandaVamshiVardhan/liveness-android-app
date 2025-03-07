@@ -4,7 +4,7 @@
         android:id="@+id/action_toggle_camera"
         android:title="Toggle Camera"
         android:icon="@drawable/ic_camera_toggle_light"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_settings"
         android:title="Settings"
