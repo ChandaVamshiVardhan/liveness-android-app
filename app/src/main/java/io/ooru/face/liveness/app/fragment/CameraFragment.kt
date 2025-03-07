@@ -17,6 +17,7 @@ import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.appcompat.widget.Toolbar
 import androidx.appcompat.app.AlertDialog
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
@@ -134,6 +135,10 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         backgroundExecutor.awaitTermination(
             Long.MAX_VALUE, TimeUnit.NANOSECONDS
         )
+
+        // Show the toolbar again when the fragment is destroyed
+        val toolbar = activity?.findViewById<Toolbar>(R.id.toolbar)
+        toolbar?.visibility = View.VISIBLE
     }
 
     override fun onCreateView(
@@ -150,6 +155,10 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     @SuppressLint("MissingPermission")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        // Hide the activity's toolbar
+        val toolbar = activity?.findViewById<Toolbar>(R.id.toolbar)
+        toolbar?.visibility = View.GONE
 
         // Initialize faceLivenessPipeline and overlayView
         overlayView = fragmentCameraBinding.overlay

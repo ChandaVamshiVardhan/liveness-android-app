@@ -97,13 +97,17 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginVertical="32dp"
-        android:text="Start"
+        android:text=""
+        android:textSize="0dp"
+        android:textCursorDrawable="@drawable/camera_text_and_icon"
         android:textAllCaps="false"
         android:textAppearance="@style/start"
         android:lineSpacingExtra="-3sp"
         android:gravity="center_horizontal|center_vertical"        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
+        android:drawableTop="@drawable/camera_text_and_icon"
+        android:paddingTop="10dp"
         app:layout_constraintVertical_bias="1.0" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

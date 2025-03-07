@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.util.Log
 import androidx.camera.core.ImageProxy
@@ -35,6 +36,10 @@ class FaceLivenessPipeline(
         color = Color.BLACK
         textSize = 40f
         textAlign = Paint.Align.RIGHT
+    }
+
+    val textBackground = Paint().apply {
+        color = Color.WHITE
     }
 
     fun isEnded(): Boolean {
@@ -235,11 +240,26 @@ class FaceLivenessPipeline(
         }
 
         // Draw progress bar
-        val progressBarHeight = 50f
-        val progressBarWidth = canvas.width * (progress / 100)
 
+        val progressBarHeight = 25f
+        val progressBarWidth = canvas.width * (progress / 100)
         canvas.drawRect(0f, canvas.height - progressBarHeight, progressBarWidth, canvas.height.toFloat(), progressBarPaint)
-        canvas.drawText("${progress.toInt()}%", canvas.width.toFloat(), canvas.height - 10f, textPaint)
+
+        val text =  "Scanning ${progress.toInt()}%"
+        val textBounds = Rect()
+        textPaint.getTextBounds(text, 0, text.length, textBounds)
+
+        // Draw the background rectangle
+        val padding = 10
+        canvas.drawRect(
+            textBounds.left.toFloat() - padding,
+            textBounds.top.toFloat() - padding,
+            textBounds.right.toFloat() + padding,
+            textBounds.bottom.toFloat() + padding,
+            textBackground
+        )
+
+        canvas.drawText(text, 0f, -textBounds.top.toFloat(), textPaint)
     }
 
     fun requiresDetectedImage():Boolean {
