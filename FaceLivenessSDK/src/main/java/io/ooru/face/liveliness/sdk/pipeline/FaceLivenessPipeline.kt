@@ -1,7 +1,6 @@
 package io.ooru.face.liveliness.sdk.pipeline
 
 import android.content.Context
-import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -186,7 +185,7 @@ class FaceLivenessPipeline(
 
         if(stages[currentStageIndex].status == Status.SUCCESS) {
             currentStageIndex++
-            canvas?. let{ drawProgress(it, context!!) }
+            canvas?. let{ drawProgress(it, context!!, true) }
             if(currentStageIndex >= stages.size) {
                 isEnded = true
 
@@ -202,8 +201,12 @@ class FaceLivenessPipeline(
                 throw Exception(stages[currentStageIndex].errorMessage)
             }
         } else {
-            context?. let {canvas?. let{ drawProgress(it, context!!) }}
+            context?. let {canvas?. let{ drawProgress(it, context!!, !isCurrentStageEqualsTo(SmileAnalyzer.javaClass)) }}
         }
+    }
+
+    private fun isCurrentStageEqualsTo(javaClass:Class<Any>): Boolean {
+        return stages[currentStageIndex].javaClass.isAssignableFrom((javaClass as Class).declaringClass)
     }
 
     private fun finish() {
@@ -220,7 +223,7 @@ class FaceLivenessPipeline(
         }
     }
 
-    fun drawProgress(canvas: Canvas, context: Context) {
+    fun drawProgress(canvas: Canvas, context: Context, showProgressText:Boolean) {
         // Calculate total progress
         val totalStages = stages.size
         val progress = if(currentStageIndex < stages.size) {
@@ -230,45 +233,16 @@ class FaceLivenessPipeline(
             100f
         }
 
-        // Draw progress percentage text
-        val textPaint = Paint().apply {
-            color = Color.BLACK
-            textSize =  context.resources.getDimension(R.dimen.progress_font_size)
-            textAlign = Paint.Align.RIGHT
-        }
-
-        val textBackground = Paint().apply {
-            color = Color.WHITE
-        }
 
         // Draw progress bar
 
-        val progressBarHeight = 25f
         val progressBarWidth = canvas.width * (progress / 100)
-        canvas.drawRect(0f, canvas.height - progressBarHeight, progressBarWidth, canvas.height.toFloat(), progressBarPaint)
+        canvas.drawRect(0f, canvas.height - PROGRESS_BAR_HEIGHT, progressBarWidth, canvas.height.toFloat(), progressBarPaint)
 
-        val text =  "Scanning ${progress.toInt()}%"
-        val textBounds = Rect()
-        textPaint.getTextBounds(text, 0, text.length, textBounds)
-
-        // Draw the background rectangle
-        val textPadding = 20
-        val bottomPadding = 20
-
-        // Draw the text at the bottom center
-        val textX = canvas.width.toFloat() / 2 + textBounds.width() / 2
-        val textY = canvas.height.toFloat() - progressBarHeight - textBounds.height() - bottomPadding
-
-        // Draw the background rectangle around the textx and texy with padding
-        val backgroundRect = RectF(
-            textX - textBounds.width() - textPadding,
-            textY - textBounds.height() - textPadding ,
-            textX + textPadding,
-            textY + textPadding,
-        )
-        canvas.drawRect(backgroundRect, textBackground)
-
-        canvas.drawText(text, textX, textY, textPaint)
+        if(showProgressText) {
+            val text = "Scanning ${progress.toInt()}% Completed"
+            drawTextWithBGAtBottom(text, canvas, context)
+        }
     }
 
     fun requiresDetectedImage():Boolean {
@@ -280,6 +254,51 @@ class FaceLivenessPipeline(
         //clear paints for all previous stages
         stages.forEach {
             it.clearPaints()
+        }
+    }
+    companion object {
+        val PROGRESS_BAR_HEIGHT = 25f
+        val TEXT_PADDING = 20
+        val BOTTOM_PADDING = 120
+
+        fun drawTextWithBGAtBottom (
+            text: String,
+            canvas: Canvas,
+            context: Context
+        ) {
+            // Draw progress percentage text
+            val textPaint = Paint().apply {
+                color = Color.BLACK
+                textSize = context.resources.getDimension(R.dimen.progress_font_size)
+                textAlign = Paint.Align.RIGHT
+            }
+
+            val textBackground = Paint().apply {
+                color = Color.WHITE
+            }
+
+            val textBounds = Rect()
+            textPaint.getTextBounds(text, 0, text.length, textBounds)
+
+            // Draw the background rectangle
+
+
+            // Draw the text at the bottom center
+            val textX = canvas.width.toFloat() / 2 + textBounds.width() / 2
+            val textY =
+                canvas.height.toFloat() - PROGRESS_BAR_HEIGHT - textBounds.height() - BOTTOM_PADDING
+
+            // Draw the background rectangle around the textx and texy with padding
+            val backgroundRect = RectF(
+                textX - textBounds.width() - TEXT_PADDING,
+                textY - textBounds.height() - TEXT_PADDING,
+                textX + TEXT_PADDING,
+                textY + TEXT_PADDING,
+            )
+            //Draw rounded rectangle
+            canvas.drawRoundRect(backgroundRect, 10f, 10f, textBackground)
+
+            canvas.drawText(text, textX, textY, textPaint)
         }
     }
 }
