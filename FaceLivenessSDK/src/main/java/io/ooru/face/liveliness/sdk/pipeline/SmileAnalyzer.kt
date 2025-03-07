@@ -87,7 +87,13 @@ class SmileAnalyzer(
                 } else {
                     result.status = Status.IN_PROGRESS
                     //Show "Smile Please" text on the canvas if smile score is below threshold
-                    canvas?.drawText("Smile Please", canvas.width / 2.0f, canvas.height / 2.0f, smilePleaseText)
+                    if(canvas != null && context != null) {
+                        FaceLivenessPipeline.drawTextWithBGAtBottom(
+                            "Smile Please",
+                            canvas,
+                            context
+                        )
+                    }
                 }
 
                 resultsConsumer(listOf(result))
