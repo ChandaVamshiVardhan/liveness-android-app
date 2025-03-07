@@ -28,6 +28,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.marginTop
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.Navigation
@@ -139,6 +140,9 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         // Show the toolbar again when the fragment is destroyed
         val toolbar = activity?.findViewById<Toolbar>(R.id.toolbar)
         toolbar?.visibility = View.VISIBLE
+
+        val bannerView = activity?.findViewById<View>(R.id.banner_view)
+        bannerView?.visibility = View.VISIBLE
     }
 
     override fun onCreateView(
@@ -149,16 +153,19 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         _fragmentCameraBinding =
             FragmentCameraBinding.inflate(inflater, container, false)
 
+        // Hide the activity's toolbar
+        val toolbar = activity?.findViewById<Toolbar>(R.id.toolbar)
+        toolbar?.visibility = View.GONE
+
+        val bannerView = activity?.findViewById<View>(R.id.banner_view)
+        bannerView?.visibility = View.GONE
+
         return fragmentCameraBinding.root
     }
 
     @SuppressLint("MissingPermission")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        // Hide the activity's toolbar
-        val toolbar = activity?.findViewById<Toolbar>(R.id.toolbar)
-        toolbar?.visibility = View.GONE
 
         // Initialize faceLivenessPipeline and overlayView
         overlayView = fragmentCameraBinding.overlay
