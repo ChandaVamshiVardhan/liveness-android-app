@@ -36,7 +36,7 @@ class WaitForResponses(
 
             override fun process(taskResult: FaceDetectorResult?, imageBytes: ByteArray?, canvas: Canvas?, boundingBoxRect: RectF?, context : Context?, previousStages: List<PipelineStage<TaskResult>>, resultsConsumer: (List<FaceLivenessResult>) -> Unit): Pair<Status, CountDownLatch?> {
                 val allLatches = previousStages.flatMap { it.latches }
-                drawFinalisingState(canvas, "Please wait.. Finishing...")
+                drawFinalisingState(canvas, "Relax and wait, finishing...")
                 Log.d("WaitForResponses", "Waiting for all responses")
 
                 if (allLatches.isNotEmpty() && !allLatchesCompleted) {

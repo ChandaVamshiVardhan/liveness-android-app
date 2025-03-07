@@ -81,8 +81,8 @@ class CombinedSpoofDetectorApiCall(
             canvas.drawRect(0f, 0f, canvas.width.toFloat(), canvas.height.toFloat(), paint)
 
             if (showColorInsideOval) {
-                // Draw the same color with 10% transparency inside the oval
-                paint.color = getTransparentColor(this@CombinedSpoofDetectorApiCall.color.colorCode, 0.1)
+                // Draw the same color with 50% transparency inside the oval
+                paint.color = getTransparentColor(this@CombinedSpoofDetectorApiCall.color.colorCode, 0.5)
                 paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.XOR)
             } else {
                 // Clear the oval shape area

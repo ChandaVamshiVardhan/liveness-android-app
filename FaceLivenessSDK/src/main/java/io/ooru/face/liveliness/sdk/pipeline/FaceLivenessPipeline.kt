@@ -252,18 +252,21 @@ class FaceLivenessPipeline(
         textPaint.getTextBounds(text, 0, text.length, textBounds)
 
         // Draw the background rectangle
-        val padding = 10
-        canvas.drawRect(
-            textBounds.left.toFloat() - padding,
-            textBounds.top.toFloat() - padding,
-            textBounds.right.toFloat() + padding,
-            textBounds.bottom.toFloat() + padding,
-            textBackground
-        )
+        val textPadding = 20
+        val bottomPadding = 20
 
         // Draw the text at the bottom center
         val textX = canvas.width.toFloat() / 2 + textBounds.width() / 2
-        val textY = canvas.height.toFloat() - progressBarHeight - textBounds.height() - 10
+        val textY = canvas.height.toFloat() - progressBarHeight - textBounds.height() - bottomPadding
+
+        // Draw the background rectangle around the textx and texy with padding
+        val backgroundRect = RectF(
+            textX - textBounds.width() - textPadding,
+            textY - textBounds.height() - textPadding ,
+            textX + textPadding,
+            textY + textPadding,
+        )
+        canvas.drawRect(backgroundRect, textBackground)
 
         canvas.drawText(text, textX, textY, textPaint)
     }
