@@ -8,7 +8,11 @@
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
-    <style name="Theme.BioChqFaceLiveness" parent="Base.Theme.BioChqFaceLiveness" />
+    <style name="Theme.BioChqFaceLiveness" parent="Base.Theme.BioChqFaceLiveness" >
+        <item name="materialButtonStyle">@style/Widget.MaterialComponents.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.MaterialComponents.Button.OutlinedButton</item>
+        <item name="materialButtonToggleGroupStyle">@style/Widget.MaterialComponents.MaterialButtonToggleGroup</item>
+    </style>
 
     <style name="Theme.BioChqFaceLiveness.NoActionBar">
         <item name="windowActionBar">false</item>
