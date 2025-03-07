@@ -314,19 +314,26 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
         // Draw 90% opaque white background all over the screen
         val paint = Paint().apply {
-            color = 0xEFFFFFFF.toInt()
+            color = 0xFFFF0000.toInt()
             style = Paint.Style.FILL
+            strokeWidth = 5f
         }
-        if(showWhiteColorOutsideOval) {
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-            // Set Xfermode to clear the oval shape area
-            paint.xfermode =
-                android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
-            canvas.drawOval(rect, paint)
-            // Reset Xfermode
-            paint.xfermode = null
-        }
-        canvas.drawOval(rect, boundingBoxPaint)
+        val cornerLength = 200f // Length of the corner lines
+        // Top-left corner
+        canvas.drawLine(rect.left, rect.top, rect.left + cornerLength, rect.top, paint)
+        canvas.drawLine(rect.left, rect.top, rect.left, rect.top + cornerLength, paint)
+
+        // Top-right corner
+        canvas.drawLine(rect.right, rect.top, rect.right - cornerLength, rect.top, paint)
+        canvas.drawLine(rect.right, rect.top, rect.right, rect.top + cornerLength, paint)
+
+        // Bottom-left corner
+        canvas.drawLine(rect.left, rect.bottom, rect.left + cornerLength, rect.bottom, paint)
+        canvas.drawLine(rect.left, rect.bottom, rect.left, rect.bottom - cornerLength, paint)
+
+        // Bottom-right corner
+        canvas.drawLine(rect.right, rect.bottom, rect.right - cornerLength, rect.bottom, paint)
+        canvas.drawLine(rect.right, rect.bottom, rect.right, rect.bottom - cornerLength, paint)
     }
 
     private fun getBoundingBoxRect(): RectF {
