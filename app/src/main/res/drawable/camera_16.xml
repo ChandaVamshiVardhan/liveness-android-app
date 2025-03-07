@@ -7,14 +7,14 @@
 
     <group>
         <path
-            android:fillColor="#000000"
+            android:fillColor="#00000000"
             android:strokeColor="#ffffff"
             android:strokeWidth="1.4"
             android:strokeLineJoin="round"
             android:strokeLineCap="round"
             android:pathData="M15.8332 12.6667C15.8332 13.0203 15.6927 13.3594 15.4426 13.6095C15.1926 13.8595 14.8535 14 14.4998 14H2.49984C2.14622 14 1.80708 13.8595 1.55703 13.6095C1.30698 13.3594 1.1665 13.0203 1.1665 12.6667V5.33333C1.1665 4.97971 1.30698 4.64057 1.55703 4.39052C1.80708 4.14048 2.14622 4 2.49984 4H5.1665L6.49984 2H10.4998L11.8332 4H14.4998C14.8535 4 15.1926 4.14048 15.4426 4.39052C15.6927 4.64057 15.8332 4.97971 15.8332 5.33333V12.6667Z" />
         <path
-            android:fillColor="#000000"
+            android:fillColor="#00000000"
             android:strokeColor="#ffffff"
             android:strokeWidth="1.4"
             android:strokeLineJoin="round"
