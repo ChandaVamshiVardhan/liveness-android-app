@@ -256,6 +256,7 @@ class FaceLivenessPipeline(
             it.clearPaints()
         }
     }
+    
     companion object {
         val PROGRESS_BAR_HEIGHT = 25f
         val TEXT_PADDING = 20
@@ -279,9 +280,6 @@ class FaceLivenessPipeline(
 
             val textBounds = Rect()
             textPaint.getTextBounds(text, 0, text.length, textBounds)
-
-            // Draw the background rectangle
-
 
             // Draw the text at the bottom center
             val textX = canvas.width.toFloat() / 2 + textBounds.width() / 2
