@@ -1,6 +1,7 @@
 package io.ooru.face.liveliness.sdk.pipeline
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -11,6 +12,7 @@ import androidx.camera.core.ImageProxy
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
+import io.ooru.face.liveliness.sdk.R
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveliness.sdk.pipeline.constants.Status
@@ -29,17 +31,6 @@ class FaceLivenessPipeline(
     val progressBarPaint = Paint().apply {
         color = Color.rgb(42, 200, 42)
         style = Paint.Style.FILL
-    }
-
-    // Draw progress percentage text
-    val textPaint = Paint().apply {
-        color = Color.BLACK
-        textSize = 40f
-        textAlign = Paint.Align.RIGHT
-    }
-
-    val textBackground = Paint().apply {
-        color = Color.WHITE
     }
 
     fun isEnded(): Boolean {
@@ -195,7 +186,7 @@ class FaceLivenessPipeline(
 
         if(stages[currentStageIndex].status == Status.SUCCESS) {
             currentStageIndex++
-            canvas?. let{ drawProgress(it) }
+            canvas?. let{ drawProgress(it, context!!) }
             if(currentStageIndex >= stages.size) {
                 isEnded = true
 
@@ -211,7 +202,7 @@ class FaceLivenessPipeline(
                 throw Exception(stages[currentStageIndex].errorMessage)
             }
         } else {
-            canvas?. let{ drawProgress(it) }
+            context?. let {canvas?. let{ drawProgress(it, context!!) }}
         }
     }
 
@@ -229,7 +220,7 @@ class FaceLivenessPipeline(
         }
     }
 
-    fun drawProgress(canvas: Canvas) {
+    fun drawProgress(canvas: Canvas, context: Context) {
         // Calculate total progress
         val totalStages = stages.size
         val progress = if(currentStageIndex < stages.size) {
@@ -237,6 +228,17 @@ class FaceLivenessPipeline(
             ((currentStageIndex.toFloat() / totalStages) + (stages[currentStageIndex].currentAPICallIndex.toFloat() / (totalStages * totalAlgorithms))) * 100
         } else {
             100f
+        }
+
+        // Draw progress percentage text
+        val textPaint = Paint().apply {
+            color = Color.BLACK
+            textSize =  context.resources.getDimension(R.dimen.progress_font_size)
+            textAlign = Paint.Align.RIGHT
+        }
+
+        val textBackground = Paint().apply {
+            color = Color.WHITE
         }
 
         // Draw progress bar
@@ -259,7 +261,11 @@ class FaceLivenessPipeline(
             textBackground
         )
 
-        canvas.drawText(text, 0f, -textBounds.top.toFloat(), textPaint)
+        // Draw the text at the bottom center
+        val textX = canvas.width.toFloat() / 2 + textBounds.width() / 2
+        val textY = canvas.height.toFloat() - progressBarHeight - textBounds.height() - 10
+
+        canvas.drawText(text, textX, textY, textPaint)
     }
 
     fun requiresDetectedImage():Boolean {

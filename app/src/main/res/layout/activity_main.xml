@@ -19,11 +19,15 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent">
+    android:background="@android:color/transparent"
+    >
 
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:padding="0dp"
+        android:layout_margin="0dp"
         android:orientation="vertical">
 
         <androidx.fragment.app.FragmentContainerView
@@ -35,7 +39,8 @@
             android:keepScreenOn="true"
             app:defaultNavHost="true"
             app:navGraph="@navigation/nav_graph"
-            tools:context="io.ooru.face.liveness.app.MainActivity" />
+            tools:context="io.ooru.face.liveness.app.MainActivity"
+            />
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
