@@ -38,7 +38,7 @@ class FaceLivenessPipeline(
 
     fun feed(image: ImageProxy, cameraFacing: Int): Boolean {
         Log.d("FaceLivenessPipeline", "Feeding image to pipeline")
-        if(isEnded) return false
+        if(isEnded || currentStageIndex >= stages.size) return false
 
         val stage = stages[currentStageIndex]
         val previousStages = if (currentStageIndex == 0) listOf() else stages.subList(0, currentStageIndex - 1)
@@ -118,7 +118,7 @@ class FaceLivenessPipeline(
 
     fun onFaceNotDetected() {
         if(isEnded) return
-        if(currentStageIndex < stages.size - 1) {
+        if(!isCurrentStageEqualsTo(WaitForResponses::class.javaObjectType)) {
             stages[currentStageIndex].faceNotDetectedCallback?.let {
                 stages[currentStageIndex].status = Status.ERROR
                 stages[currentStageIndex].errorMessage = "Face not detected"
@@ -133,7 +133,7 @@ class FaceLivenessPipeline(
 
     fun onMultipleFacesDetected() {
         if(isEnded) return
-        if(currentStageIndex < stages.size - 1) {
+        if(!isCurrentStageEqualsTo(WaitForResponses::class.javaObjectType)) {
             stages[currentStageIndex].multipleFaceDetectedCallback?.let {
                 stages[currentStageIndex].status = Status.ERROR
                 stages[currentStageIndex].errorMessage = "Multiple face detected"
@@ -201,12 +201,12 @@ class FaceLivenessPipeline(
                 throw Exception(stages[currentStageIndex].errorMessage)
             }
         } else {
-            context?. let {canvas?. let{ drawProgress(it, context!!, !isCurrentStageEqualsTo(SmileAnalyzer.javaClass)) }}
+            context?. let {canvas?. let{ drawProgress(it, context!!, !isCurrentStageEqualsTo(SmileAnalyzer::class.javaObjectType)) }}
         }
     }
 
-    private fun isCurrentStageEqualsTo(javaClass:Class<Any>): Boolean {
-        return stages[currentStageIndex].javaClass.isAssignableFrom((javaClass as Class).declaringClass)
+    private fun <T>isCurrentStageEqualsTo(javaClass:Class<T>): Boolean {
+        return currentStageIndex < stages.size && stages[currentStageIndex].javaClass.isAssignableFrom(javaClass)
     }
 
     private fun finish() {
@@ -240,8 +240,13 @@ class FaceLivenessPipeline(
         canvas.drawRect(0f, canvas.height - PROGRESS_BAR_HEIGHT, progressBarWidth, canvas.height.toFloat(), progressBarPaint)
 
         if(showProgressText) {
-            val text = "Scanning ${progress.toInt()}% Completed"
-            drawTextWithBGAtBottom(text, canvas, context)
+            if(!isCurrentStageEqualsTo(WaitForResponses::class.javaObjectType)) {
+                val text = "Scanning ${progress.toInt()}% Completed"
+                drawTextWithBGAtBottom(text, canvas, context)
+            } else {
+                val text = "${progress.toInt()}% Completed"
+                drawTextWithBGAtBottom(text, canvas, context)
+            }
         }
     }
 
@@ -256,7 +261,7 @@ class FaceLivenessPipeline(
             it.clearPaints()
         }
     }
-    
+
     companion object {
         val PROGRESS_BAR_HEIGHT = 25f
         val TEXT_PADDING = 20
