@@ -82,7 +82,7 @@ class SmileAnalyzer(
                 if(result.score > THRESHOLD) {
                     result.status = Status.SUCCESS
                     //Show a toast saying "Smile Detected"
-                    Toast.makeText(context, "Smile Detected", Toast.LENGTH_SHORT).show()
+                    //Toast.makeText(context, "Smile Detected", Toast.LENGTH_SHORT).show()
                     //Clear the "Smile Please" text on the canvas if smile score is above threshold
                 } else {
                     result.status = Status.IN_PROGRESS

@@ -101,7 +101,6 @@ class MainViewModel : ViewModel() {
         smileAlgorithmWaitSeconds = value
     }
 
-
     fun setDelegate(delegate: Int) {
         _delegate = delegate
     }

@@ -19,23 +19,24 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
+    android:background="@android:color/white"
     >
 
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@android:color/transparent"
+        android:background="@android:color/white"
         android:padding="0dp"
         android:layout_margin="0dp"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        >
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/fragment_container"
             android:name="androidx.navigation.fragment.NavHostFragment"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@android:color/transparent"
+            android:background="@android:color/white"
             android:keepScreenOn="true"
             app:defaultNavHost="true"
             app:navGraph="@navigation/nav_graph"
@@ -51,12 +52,15 @@
             android:layout_marginTop="-2dp"
 
             android:layout_marginBottom="0dp"
-            android:padding="0dp">
+            android:padding="0dp"
+            android:background="@android:color/white"
+            >
 
         </androidx.appcompat.widget.Toolbar>
 
         <include android:id="@+id/banner_view"
-            layout="@layout/ooru_banner_view" />
+            layout="@layout/ooru_banner_view"
+            />
 
         <!--<com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/navigation"
@@ -71,7 +75,7 @@
             android:id="@+id/view"
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="@android:color/darker_gray" />
+            android:background="@android:color/white" />
         <!--            android:layout_below="@id/navigation"-->
 
     </RelativeLayout>

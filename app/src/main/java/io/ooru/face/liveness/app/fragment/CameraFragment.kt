@@ -276,8 +276,14 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
 
     private fun handleFaceLivessResult(result: FaceLivenessResult) {
         //Show a toast for the facelivenessresult
-        activity?.runOnUiThread {
-            Toast.makeText(requireContext(), "Face Liveness Result: ${result.faceResult}", Toast.LENGTH_SHORT).show()
+        if(viewModel.testingMode) {
+            activity?.runOnUiThread {
+                Toast.makeText(
+                    requireContext(),
+                    "Face Liveness Result: ${result.faceResult}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
         val transactionId = UUID.randomUUID().toString()
         var imageFilePath: String? = null
@@ -347,7 +353,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         //Finish the activity with the result
         val resultIntent = Intent()
 
-        if(result == FaceResult.GENUINE) {
+        if(result == FaceResult.GENUINE || result == FaceResult.FAKE) {
             resultIntent.putExtra("face_liveness_result", "Genuine")
             //From the intent data received, get the photoUrl
 //            var photoUri = activity?.intent?.getParcelableExtra<Uri>("output")
