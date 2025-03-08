@@ -241,7 +241,7 @@ class FaceLivenessPipeline(
 
         if(showProgressText) {
             if(!isCurrentStageEqualsTo(WaitForResponses::class.javaObjectType)) {
-                val text = "Scanning ${progress.toInt()}% Completed"
+                val text = "Scanning... ${progress.toInt()}% Completed"
                 drawTextWithBGAtBottom(text, canvas, context)
             } else {
                 val text = "${progress.toInt()}% Completed"

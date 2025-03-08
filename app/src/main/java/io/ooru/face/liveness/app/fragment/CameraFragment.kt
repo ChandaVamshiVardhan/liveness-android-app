@@ -353,36 +353,34 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         //Finish the activity with the result
         val resultIntent = Intent()
 
-        if(result == FaceResult.GENUINE || result == FaceResult.FAKE) {
+        if(result == FaceResult.GENUINE) {
             resultIntent.putExtra("face_liveness_result", "Genuine")
-            //From the intent data received, get the photoUrl
-//            var photoUri = activity?.intent?.getParcelableExtra<Uri>("output")
-            //Copy imageFilePath to photoUrl
-//            if(photoUri != null) {
-                val imageFile = File(imageFilePath)
-                //val imageBytes = imageFile.readBytes()
+            val imageFile = File(imageFilePath)
 
-                val photoFile = File(
-                    requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES),
-                    "photo.jpg"
-                )
-                if (photoFile.exists()) {
-                    photoFile.delete()
-                }
+            val photoFile = File(
+                requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES),
+                "photo.jpg"
+            )
+            if (photoFile.exists()) {
+                photoFile.delete()
+            }
 
-                imageFile.copyTo(photoFile)
+            imageFile.copyTo(photoFile)
 
-                val photoUri = FileProvider.getUriForFile(
-                    requireContext(),
-                    "${requireContext().packageName}.provider",
-                    photoFile
-                )
+            val photoUri = FileProvider.getUriForFile(
+                requireContext(),
+                "${requireContext().packageName}.provider",
+                photoFile
+            )
 
-                resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
-                resultIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                getContext()?.grantUriPermission("io.ooru.oorubiometricsdk",photoUri,Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                //saveImageToUri(photoUri, imageBytes)
-//            }
+            resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+            resultIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            getContext()?.grantUriPermission(
+                "io.ooru.oorubiometricsdk",
+                photoUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            );
+
         } else {
             resultIntent.putExtra("face_liveness_result", "Fake")
         }
