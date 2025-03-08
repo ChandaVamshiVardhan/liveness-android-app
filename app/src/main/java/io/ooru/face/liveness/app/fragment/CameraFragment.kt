@@ -284,33 +284,34 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
         context?. let {
             imageFilePath = saveDetectedImage(it, transactionId)
         }
-        var latch:CountDownLatch? = null
-
-        //If viewModel.saveResults is true, save all the FaceLivenessResults of all stages in FaceLivenessPipeline to a sqlite table
-        if (viewModel.saveResults) {
-            // Check for testing mode
-            val allResults = mutableListOf<FaceLivenessResult>()
-            allResults.addAll(faceLivenessPipeline.stages.flatMap { it -> it.results })
-            faceLivenessPipeline.finalResult?. let {
-                if (viewModel.testingMode && context != null) {
-                    // Show PASS/FAIL dialog
-                    latch = showPassFailDialog(it)
+        Thread {
+            var latch:CountDownLatch? = null
+            //If viewModel.saveResults is true, save all the FaceLivenessResults of all stages in FaceLivenessPipeline to a sqlite table
+            if (viewModel.saveResults) {
+                // Check for testing mode
+                val allResults = mutableListOf<FaceLivenessResult>()
+                allResults.addAll(faceLivenessPipeline.stages.flatMap { it -> it.results })
+                faceLivenessPipeline.finalResult?.let {
+                    if (viewModel.testingMode && context != null) {
+                        // Show PASS/FAIL dialog
+                        latch = showPassFailDialog(it)
+                    }
+                    allResults.add(it)
                 }
-                allResults.add(it)
-            }
 
-            Thread {
+
                 //Wait in background thread for the user to select PASS/FAIL
                 latch?.let {
                     it.await()
                 }
                 //Save allResults to a sqlite table
-                context?. let {
+                context?.let {
                     saveToTable(it, allResults, transactionId, imageFilePath)
-                    finishActivityWithResult(result.faceResult, imageFilePath)
                 }
-            }.start()
-        }
+
+            }
+            finishActivityWithResult(result.faceResult, imageFilePath)
+        }.start()
 
 
 
