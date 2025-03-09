@@ -119,9 +119,9 @@ class BehaviouralAnalyzer(
     fun getBlinkBehaviourResult(previousStages: List<PipelineStage<TaskResult>>): FaceLivenessResult? {
         var weightage = 0.0;
         var score= 0.0;
-        //If atleast one blink is not detected, the
+        //If atleast one blink is not detected and no eye movement to down, the
         //Then give score 0 and weightage
-        if(previousStages.drop(1).none { it -> it.blinkCount > 0 }) {
+        if(previousStages.drop(1).none { it -> it.blinkCount > 0 } && previousStages.drop(1).none { it -> it.eyesMovedDownCount > 0 }) {
             score = 0.0
             weightage = FaceLivenessAlgorithm.BlinkBehaviour.weightage
             val result = FaceLivenessResult(FaceLivenessAlgorithm.BlinkBehaviour.name, weightage)

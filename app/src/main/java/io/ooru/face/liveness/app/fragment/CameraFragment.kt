@@ -266,27 +266,24 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 concurrentAPICalls = viewModel.concurrentAPICalls
             ),
         ) as List<PipelineStage<in TaskResult>>
-        var finishingStages = listOf(
-            FaceDetector(
-                faceLandmarkerHelper,
-                faceDetectorHelper,
-                ::handleMultipleFacesDetected,
-                ::handleErrorOccurred
-            ),
-            BehaviouralAnalyzer(
+
+        var finishingStages = mutableListOf<PipelineStage<in TaskResult>>()
+        if(viewModel.enableFaceBlendAnalysis) {
+            finishingStages.add(BehaviouralAnalyzer(
                 faceLandmarkerHelper,
                 faceDetectorHelper,
                 {},
                 ::handleMultipleFacesDetected,
                 ::handleErrorOccurred
-            ),
+            ) as PipelineStage<in TaskResult>)
+        }
+        finishingStages.add(
             WaitForResponses(
                 faceLandmarkerHelper,
                 faceDetectorHelper,
                 ::handleMultipleFacesDetected,
                 ::handleErrorOccurred
-            )
-        ) as List<PipelineStage<in TaskResult>>
+            ) as PipelineStage<in TaskResult>)
 
         var stages =
             initialStages +

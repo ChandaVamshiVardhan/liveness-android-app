@@ -75,7 +75,7 @@ enum class Settings(
     OVERALL_THRESHOLD(
         "overallThreshold",
         "Overall Threshold",
-        "0.77",
+        "0.75",
         SettingType.DOUBLE,
         { viewModel -> viewModel.overallThreshold },
         { viewModel, value -> viewModel.setOverallThreshold(value.toDouble()) },
@@ -105,7 +105,7 @@ enum class Settings(
     API_CALLS_RETRY_COUNT(
         "apiCallsRetryCount",
         "Number of retries to get best score from API calls",
-        "2",
+        "5",
         SettingType.INT,
         { viewModel -> viewModel.apiCallsRetryCount },
         { viewModel, value -> viewModel.setApiCallsRetryCount(value.toInt()) },
@@ -120,6 +120,14 @@ enum class Settings(
     SettingType.BOOLEAN,
     { viewModel -> viewModel.concurrentAPICalls },
     { viewModel, value -> viewModel.setConcurrentAPICalls(value.toBoolean()) }
+    ),
+    ENABLE_FACE_BLENDS_ANALYSIS(
+        "enableFaceBlendAnalysis",
+        "Enable face blend analysis. This is to allow disabling of face-blend based analysis (blink eyes, eyes movement and smile behaviour) if needed. Keep it enabled for best result.",
+        "true",
+        SettingType.BOOLEAN,
+        { viewModel -> viewModel.enableFaceBlendAnalysis },
+        { viewModel, value -> viewModel.setEnableFaceBlendAnalysis(value.toBoolean()) }
     ),
     ;
 

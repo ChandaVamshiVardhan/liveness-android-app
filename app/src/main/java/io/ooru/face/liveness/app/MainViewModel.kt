@@ -87,6 +87,13 @@ class MainViewModel : ViewModel() {
         concurrentAPICalls = value
     }
 
+    var enableFaceBlendAnalysis: Boolean = true
+        private set
+
+    fun setEnableFaceBlendAnalysis(value: Boolean) {
+        enableFaceBlendAnalysis = value
+    }
+
     var needsDebugImages: Boolean = false
         private set
 

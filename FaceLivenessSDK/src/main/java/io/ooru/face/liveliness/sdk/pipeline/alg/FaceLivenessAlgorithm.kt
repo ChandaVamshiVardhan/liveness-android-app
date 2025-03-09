@@ -9,8 +9,8 @@ sealed class FaceLivenessAlgorithm(val name:String, val weightage:Double) {
     object ShadowAnalyzer: FaceLivenessAlgorithm("Shadow Analysis", 0.1)
     object FlashAnalyzer: FaceLivenessAlgorithm("Flash Analysis", 0.2)
     object SmileBehaviour: FaceLivenessAlgorithm("Smile Behaviour", 0.5)
-    object BlinkBehaviour: FaceLivenessAlgorithm("Flash Analysis", 0.05)
-    object EyeMovementBehaviour: FaceLivenessAlgorithm("Flash Analysis", 0.5)
+    object BlinkBehaviour: FaceLivenessAlgorithm("Blink Behaviour", 0.5)
+    object EyeMovementBehaviour: FaceLivenessAlgorithm("Eye Movement Behaviour", 0.5)
 
     companion object {
         fun values(): List<FaceLivenessAlgorithm> {
