@@ -68,6 +68,7 @@ dependencies {
 
     // CameraX Lifecycle library
     implementation("androidx.camera:camera-lifecycle:${cameraxVersion}")
+    implementation("androidx.camera:camera-extensions:${cameraxVersion}")
 
     // CameraX View class
     implementation("androidx.camera:camera-view:${cameraxVersion}")

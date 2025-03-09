@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.util.Log
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
+import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.R
 import io.ooru.face.liveliness.sdk.helper.SpoofDetectionHelper
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessAPICall
@@ -23,12 +24,13 @@ class CombinedSpoofDetectorApiCall(
     retryCount:Int = 5,
     private val skipFramesCountBeforeProcessing: Int = 0,
     private val showColorInsideOval: Boolean = false,
-    private val getDebugImages: Boolean = false
-) : FaceLivenessAPICall<FaceDetectorResult>(retryCount=retryCount) {
+    private val getDebugImages: Boolean = false,
+    private val concurrentAPICalls: Boolean = false
+) : FaceLivenessAPICall<FaceLandmarkerResult>(retryCount=retryCount) {
     private var currentFrameCount = 0
 
     override fun process(
-        taskResult: FaceDetectorResult?,
+        taskResult: FaceLandmarkerResult?,
         imageBytes: ByteArray?,
         canvas: Canvas?,
         boundingBoxRect: RectF?,
@@ -64,6 +66,9 @@ class CombinedSpoofDetectorApiCall(
                         }
                     }.filterNotNull()
                     resultsConsumer(results)
+                }
+                if(!concurrentAPICalls) {
+                    latch.await()
                 }
                 return Pair(Status.IN_PROGRESS, latch)
             }

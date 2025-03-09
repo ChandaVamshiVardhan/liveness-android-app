@@ -163,8 +163,8 @@ class FaceLivenessPipeline(
         context: Context? = null,
         showDebuggingAnnotations: Boolean = false
     ) {
-        if(isEnded) return
-        val previousStages = if (currentStageIndex == 0) listOf() else stages.subList(0, currentStageIndex - 1)
+        if(isEnded || currentStageIndex >= stages.size) return
+        val previousStages = if (currentStageIndex == 0) listOf() else stages.subList(0, currentStageIndex)
         if(stages[currentStageIndex].detectionType == FaceDetectionType.LANDMARKS_BASED) {
             if(taskResult is FaceLandmarkerResult) {
                 stages[currentStageIndex].onFaceDetectedInBounds(taskResult as FaceLandmarkerResult, imageBytes, canvas, boundingBoxRect, context, previousStages)
@@ -302,6 +302,10 @@ class FaceLivenessPipeline(
             canvas.drawRoundRect(backgroundRect, 10f, 10f, textBackground)
 
             canvas.drawText(text, textX, textY, textPaint)
+        }
+
+        fun <T>isStageEqualsTo(stage: PipelineStage<in TaskResult>, javaClass:Class<T>): Boolean {
+            return stage.javaClass.isAssignableFrom(javaClass)
         }
     }
 }

@@ -19,7 +19,11 @@ private const val THRESHOLD = "Threshold"
 
 class SpoofDetectionHelper {
 
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        .writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
 
     fun detectSpoof(baseUrl: String?, imageBytes: ByteArray, algorithms: List<FaceLivenessAlgorithm>, color: Color? = null, getDebugImages: Boolean=false, callback: (List<ApiResult>) -> Unit): CountDownLatch {
         val latch = CountDownLatch(1)

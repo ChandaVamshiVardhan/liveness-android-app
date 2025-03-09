@@ -10,7 +10,9 @@ import android.util.Log
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageProxy
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
+import com.google.mediapipe.tasks.components.containers.Category
 import com.google.mediapipe.tasks.core.TaskResult
+import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveliness.sdk.helper.SpoofDetectionHelper
 import io.ooru.face.liveliness.sdk.pipeline.constants.FaceDetectionType
@@ -28,6 +30,29 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                                    val errorOnRetryLimit: Boolean = true
 
 ) {
+    companion object {
+        const val SMILE_THRESHOLD = 0.5
+        const val BLINK_THRESHOLD = 0.5
+        const val EYES_MOVE_DOWN_THRESHOLD = 0.4
+
+        fun calculateSmileProbability(faceBlendshapes: List<Category>): Float {
+            val mouthSmileLeft = faceBlendshapes[44].score()
+            val mouthSmileRight = faceBlendshapes[45].score()
+            return (mouthSmileLeft + mouthSmileRight) / 2.0f
+        }
+
+        fun calculateBlinkProbability(faceBlendshapes: List<Category>): Float {
+            val mouthSmileLeft = faceBlendshapes[9].score()
+            val mouthSmileRight = faceBlendshapes[10].score()
+            return (mouthSmileLeft + mouthSmileRight) / 2.0f
+        }
+
+        fun calculateEyesMoveDownProbability(faceBlendshapes: List<Category>): Float {
+            val mouthSmileLeft = faceBlendshapes[11].score()
+            val mouthSmileRight = faceBlendshapes[12].score()
+            return (mouthSmileLeft + mouthSmileRight) / 2.0f
+        }
+    }
     val latches: MutableList<CountDownLatch> = mutableListOf()
     var currentInprogressResults: List<FaceLivenessResult>? = null
 
@@ -38,6 +63,10 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     var errorMessage: String? = null
     var currentAPICallIndex = 0
     var stageResultPaint = Paint()
+
+    var smileCount = 0
+    var blinkCount = 0
+    var eyesMovedDownCount = 0
 
     private val apiCalls by lazy { initApiCalls() }
 
@@ -100,6 +129,9 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     fun onFaceDetectedInBounds(taskResult: T?, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect: RectF?, context : Context?=null,previousStages: List<PipelineStage<TaskResult>>) {
         if (currentAPICallIndex < apiCalls.size) {
             val apiCall = apiCalls[currentAPICallIndex]
+            if(taskResult is FaceLandmarkerResult) {
+                fetchFaceLandmarksBlendShapes(taskResult)
+            }
             val (status, latch) = apiCall.process(
                 taskResult,
                 imageBytes,
@@ -185,6 +217,24 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
 
         } else {
             status = Status.SUCCESS
+        }
+    }
+    fun fetchFaceLandmarksBlendShapes(faceLandmarkerResult: FaceLandmarkerResult) {
+        if (faceLandmarkerResult.faceBlendshapes().isPresent) {
+            val faceBlendshapes = faceLandmarkerResult.faceBlendshapes().get()
+            val smileScore =  calculateSmileProbability(faceBlendshapes[0])
+            if(smileScore > SMILE_THRESHOLD) {
+                smileCount += 1
+            }
+            val blinkScore = calculateBlinkProbability(faceBlendshapes[0])
+            if(blinkScore > BLINK_THRESHOLD) {
+                blinkCount += 1
+            }
+
+            val eyesMovedDownScore = calculateBlinkProbability(faceBlendshapes[0])
+            if(eyesMovedDownScore > EYES_MOVE_DOWN_THRESHOLD) {
+                eyesMovedDownCount += 1
+            }
         }
     }
 

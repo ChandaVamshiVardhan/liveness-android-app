@@ -34,9 +34,7 @@ class SmileAnalyzer(
     onErrorCallback = onErrorCallback,
     errorOnRetryLimit = false,
 ) {
-    companion object {
-        private const val THRESHOLD = 0.5
-    }
+
     private val smilePleaseText = Paint()
 
     init {
@@ -79,7 +77,7 @@ class SmileAnalyzer(
                     }
                 } ?: 0.0
                 Log.d("SmileDetection", "Smile score: ${result.score}" )
-                if(result.score > THRESHOLD) {
+                if(result.score > SMILE_THRESHOLD) {
                     result.status = Status.SUCCESS
                     //Show a toast saying "Smile Detected"
                     //Toast.makeText(context, "Smile Detected", Toast.LENGTH_SHORT).show()
@@ -111,10 +109,6 @@ class SmileAnalyzer(
         return null
     }
 
-    private fun calculateSmileProbability(faceBlendshapes: List<Category>): Float {
-        val mouthSmileLeft = faceBlendshapes[44].score()
-        val mouthSmileRight = faceBlendshapes[45].score()
-        return (mouthSmileLeft + mouthSmileRight) / 2.0f
-    }
+
 
 }

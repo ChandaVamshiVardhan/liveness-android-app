@@ -80,11 +80,11 @@ class MainViewModel : ViewModel() {
         showColorInsideOval = value
     }
 
-    var showWhiteColorOutsideOval: Boolean = true
+    var concurrentAPICalls: Boolean = true
         private set
 
-    fun setShowWhiteColorOutsideOval(value: Boolean) {
-        showWhiteColorOutsideOval = value
+    fun setConcurrentAPICalls(value: Boolean) {
+        concurrentAPICalls = value
     }
 
     var needsDebugImages: Boolean = false
@@ -99,6 +99,13 @@ class MainViewModel : ViewModel() {
 
     fun setSmileAlgorithmWaitSeconds(value: Int) {
         smileAlgorithmWaitSeconds = value
+    }
+
+    var apiCallsRetryCount: Int = 5
+        private set
+
+    fun setApiCallsRetryCount(value: Int) {
+        apiCallsRetryCount = value
     }
 
     fun setDelegate(delegate: Int) {

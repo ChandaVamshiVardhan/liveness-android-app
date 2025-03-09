@@ -1,7 +1,9 @@
 package io.ooru.face.liveness.app
 
+import android.app.Dialog
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -9,6 +11,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.util.Log
 import android.view.View
+import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
@@ -50,7 +53,6 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     var onErrorCallback: ((Int, String) -> Unit)? = null
     var maxScore: Double = 0.0
     var faceImageBytesWithMaxScore:ByteArray? = null
-    var showWhiteColorOutsideOval: Boolean = false
 
     init {
         initPaints()
@@ -175,17 +177,26 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
         var imageBytes: ByteArray? = null
 
-        if (result is FaceDetectorResult && faceLivenessPipeline?.requiresDetectedImage() == true || faceHasMaxScore) {
+        if (faceLivenessPipeline?.requiresDetectedImage() == true || faceHasMaxScore) {
             inputBitmap?.let {
                 imageBytes =
                     if (faceLivenessPipeline?.requiresDetectedImage() == true) {
                         // val croppedBitmap = cropImageToBoundingBox(it)
                         // Further processing with croppedBitmap if needed
+//                        it.let {
+//                            Dialog(context).apply {
+//                                setContentView(R.layout.image_dialog)
+//                                if (it != null) {
+//                                    findViewById<ImageView>(R.id.imageView).setImageBitmap(it)
+//                                }
+//                                show()
+//                            }
+//                        }
                         convertBitmapToBytes(it)
                     } else {
                         null
                     }
-                if(faceImageBytesWithMaxScore == null || faceHasMaxScore) {
+                if (faceImageBytesWithMaxScore == null || faceHasMaxScore) {
                     faceImageBytesWithMaxScore = imageBytes
                 }
             }

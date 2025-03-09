@@ -6,6 +6,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.hardware.camera2.CaptureRequest
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -19,6 +20,8 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.widget.Toolbar
 import androidx.appcompat.app.AlertDialog
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -36,6 +39,7 @@ import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
+import io.ooru.face.liveliness.sdk.pipeline.BehaviouralAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.CombinedSpoofDetectionAnalyzer
 import io.ooru.face.liveliness.sdk.pipeline.FaceDetector
 import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
@@ -211,7 +215,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             overlayView.faceLandmarkerHelper = faceLandmarkerHelper
             overlayView.faceDetectorHelper = faceDetectorHelper
             overlayView.faceLivenessPipeline = faceLivenessPipeline
-            overlayView.showWhiteColorOutsideOval = viewModel.showWhiteColorOutsideOval
 
             overlayView.faceNotDetectedCallback = faceLivenessPipeline::onFaceNotDetected
             overlayView.multipleFaceDetectedCallback = faceLivenessPipeline::onMultipleFacesDetected
@@ -221,13 +224,16 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
     }
 
     private fun createFaceLivenessPipeline(): FaceLivenessPipeline {
-        var stages = listOf(
+        var initialStages = listOf(
             FaceDetector(
                 faceLandmarkerHelper,
                 faceDetectorHelper,
                 ::handleMultipleFacesDetected,
                 ::handleErrorOccurred
-            ),
+            )
+        ) as List<PipelineStage<in TaskResult>>
+
+        val middleShufflableStages = listOf(
             SmileAnalyzer(
                 faceLandmarkerHelper,
                 faceDetectorHelper,
@@ -243,7 +249,9 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 ::handleMultipleFacesDetected,
                 ::handleErrorOccurred,
                 showColorInsideOval = viewModel.showColorInsideOval,
-                getDebugImages = viewModel.needsDebugImages
+                getDebugImages = viewModel.needsDebugImages,
+                apiCallsRetryCount = viewModel.apiCallsRetryCount,
+                concurrentAPICalls = viewModel.concurrentAPICalls
             ),
             CombinedSpoofDetectionAnalyzer(
                 faceLandmarkerHelper,
@@ -253,7 +261,24 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
                 ::handleErrorOccurred,
                 colorBased = true,
                 showColorInsideOval = viewModel.showColorInsideOval,
-                getDebugImages = viewModel.needsDebugImages
+                getDebugImages = viewModel.needsDebugImages,
+                apiCallsRetryCount = viewModel.apiCallsRetryCount,
+                concurrentAPICalls = viewModel.concurrentAPICalls
+            ),
+        ) as List<PipelineStage<in TaskResult>>
+        var finishingStages = listOf(
+            FaceDetector(
+                faceLandmarkerHelper,
+                faceDetectorHelper,
+                ::handleMultipleFacesDetected,
+                ::handleErrorOccurred
+            ),
+            BehaviouralAnalyzer(
+                faceLandmarkerHelper,
+                faceDetectorHelper,
+                {},
+                ::handleMultipleFacesDetected,
+                ::handleErrorOccurred
             ),
             WaitForResponses(
                 faceLandmarkerHelper,
@@ -263,10 +288,14 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             )
         ) as List<PipelineStage<in TaskResult>>
 
-        if(viewModel.randomizeStagesExecutionOrder) {
-            //Keep the first stage and last stages unshuffled and shuffle the rest of the stages in stages list
-            stages = stages.take(1) + stages.drop(1).dropLast(1).shuffled() + stages.takeLast(1)
-        }
+        var stages =
+            initialStages +
+                    (if (viewModel.randomizeStagesExecutionOrder)
+                        middleShufflableStages.shuffled()
+                    else
+                        middleShufflableStages) +
+                    finishingStages
+
         return FaceLivenessPipeline(
             stages,
             viewModel.overallThreshold,
@@ -609,6 +638,20 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener, Face
             camera = cameraProvider.bindToLifecycle(
                 this, cameraSelector, preview, imageAnalyzer
             )
+
+            // Enable auto-focus
+            val cameraControl = camera?.cameraControl
+            if(cameraControl != null) {
+                val camera2CameraControl = Camera2CameraControl.from(cameraControl)
+                val captureRequestOptions = CaptureRequestOptions.Builder()
+                    .setCaptureRequestOption(
+                        CaptureRequest.CONTROL_AF_MODE,
+                        CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
+                    )
+                    .build()
+                camera2CameraControl.setCaptureRequestOptions(captureRequestOptions)
+            }
+
 
             // Attach the viewfinder's surface provider to preview use case
             preview?.setSurfaceProvider(fragmentCameraBinding.viewFinder.surfaceProvider)

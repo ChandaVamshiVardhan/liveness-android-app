@@ -40,7 +40,7 @@ enum class Settings(
     DESIRED_FPS(
         "desiredFPS",
         "Desired FPS",
-        "30",
+        "20",
         SettingType.INT,
         { viewModel -> viewModel.desiredFPS },
         { viewModel, value -> viewModel.setDesiredFPS(value.toInt()) },
@@ -58,7 +58,7 @@ enum class Settings(
     ),
     GET_DEBUG_IMAGES(
         "getDebugImages",
-        "Get Debug Images",
+        "Get Debug Images. Caution: Recommended or testing only. Will require more data speed.",
         "false",
         SettingType.BOOLEAN,
         { viewModel -> viewModel.needsDebugImages },
@@ -91,25 +91,37 @@ enum class Settings(
         { viewModel -> viewModel.showColorInsideOval },
         { viewModel, value -> viewModel.setShowColorInsideOval(value.toBoolean()) }
     ),
-    SHOW_WHITE_COLOR_OUTSIDE_OVAL(
-    "showWhiteColorOutsideOval",
-    "Show White Color outside oval",
-    "false",
-    SettingType.BOOLEAN,
-    { viewModel -> viewModel.showWhiteColorOutsideOval },
-    { viewModel, value -> viewModel.setShowWhiteColorOutsideOval(value.toBoolean()) }
-    ),
     SMILE_ALGORITHM_WAIT_SECONDS(
         "smileAlgorithmWaitSeconds",
         "Smile algorithm wait time (s)",
-        "5",
+        "3",
         SettingType.INT,
         { viewModel -> viewModel.smileAlgorithmWaitSeconds },
         { viewModel, value -> viewModel.setSmileAlgorithmWaitSeconds(value.toInt()) },
         minValue = "1",
         maxValue = "60",
         step = "1"
-    );
+    ),
+    API_CALLS_RETRY_COUNT(
+        "apiCallsRetryCount",
+        "Number of retries to get best score from API calls",
+        "2",
+        SettingType.INT,
+        { viewModel -> viewModel.apiCallsRetryCount },
+        { viewModel, value -> viewModel.setApiCallsRetryCount(value.toInt()) },
+        minValue = "1",
+        maxValue = "60",
+        step = "1"
+    ),
+    CONCURRENT_API_CALLS(
+    "concurrentAPICalls",
+    "Concurrent API calls. Disable only if data speed is low. This will have delay in UI if disabled.",
+    "true",
+    SettingType.BOOLEAN,
+    { viewModel -> viewModel.concurrentAPICalls },
+    { viewModel, value -> viewModel.setConcurrentAPICalls(value.toBoolean()) }
+    ),
+    ;
 
     companion object {
         fun getSettingsFor(property: String): Optional<Settings> {

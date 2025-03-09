@@ -47,8 +47,8 @@ class FaceLandmarkerHelper(
     // For this example this needs to be a var so it can be reset on changes.
     // If the Face Landmarker will not change, a lazy val would be preferable.
     private var faceLandmarker: FaceLandmarker? = null
-    private val bitmapCache = Collections.synchronizedMap(object : LinkedHashMap<MPImage, Bitmap>(16, 0.75f, true) {
-        override fun get(key: MPImage): Bitmap? {
+    private val bitmapCache = Collections.synchronizedMap(object : LinkedHashMap<Any, Bitmap>(16, 0.75f, true) {
+        override fun get(key: Any): Bitmap? {
             return super.get(key)?.also { remove(key) }
         }
     })
@@ -191,8 +191,8 @@ class FaceLandmarkerHelper(
         )
 
         // Convert the input Bitmap object to an MPImage object to run inference
-        val mpImage =
-            BitmapImageBuilder(rotatedBitmap).build().also { bitmapCache[it] = rotatedBitmap }
+        val mpImage = BitmapImageBuilder(rotatedBitmap).build()
+        bitmapCache[mpImage.containedImageProperties.iterator().next()] = rotatedBitmap
 
         detectAsync(mpImage, frameTime)
     }
@@ -220,7 +220,7 @@ class FaceLandmarkerHelper(
                     inferenceTime,
                     input.height,
                     input.width,
-                    bitmapCache[input]
+                    bitmapCache[input.containedImageProperties.iterator().next()]
                 )
             )
         }
