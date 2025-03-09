@@ -105,7 +105,7 @@ enum class Settings(
     API_CALLS_RETRY_COUNT(
         "apiCallsRetryCount",
         "Number of retries to get best score from API calls",
-        "5",
+        "3",
         SettingType.INT,
         { viewModel -> viewModel.apiCallsRetryCount },
         { viewModel, value -> viewModel.setApiCallsRetryCount(value.toInt()) },
