@@ -33,7 +33,10 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     companion object {
         const val SMILE_THRESHOLD = 0.5
         const val BLINK_THRESHOLD = 0.5
+        const val EYES_MOVE_UP_THRESHOLD = 0.2
         const val EYES_MOVE_DOWN_THRESHOLD = 0.2
+        const val EYES_MOVE_LEFT_THRESHOLD = 0.2
+        const val EYES_MOVE_RIGHT_THRESHOLD = 0.2
 
         fun calculateSmileProbability(faceBlendshapes: List<Category>): Float {
             val mouthSmileLeft = faceBlendshapes[44].score()
@@ -66,7 +69,10 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
 
     var smileCount = 0
     var blinkCount = 0
+    var eyesMovedUpCount = 0
     var eyesMovedDownCount = 0
+    var eyesMovedLeftCount = 0
+    var eyesMovedRightCount = 0
 
     private val apiCalls by lazy { initApiCalls() }
 
@@ -231,9 +237,24 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                 blinkCount += 1
             }
 
+            val eyesMovedUpScore = calculateBlinkProbability(faceBlendshapes[0])
+            if(eyesMovedUpScore > EYES_MOVE_UP_THRESHOLD) {
+                eyesMovedUpCount += 1
+            }
+
             val eyesMovedDownScore = calculateBlinkProbability(faceBlendshapes[0])
             if(eyesMovedDownScore > EYES_MOVE_DOWN_THRESHOLD) {
                 eyesMovedDownCount += 1
+            }
+
+            val eyesMovedLeftScore = calculateBlinkProbability(faceBlendshapes[0])
+            if(eyesMovedLeftScore > EYES_MOVE_LEFT_THRESHOLD) {
+                eyesMovedLeftCount += 1
+            }
+
+            val eyesMovedRightScore = calculateBlinkProbability(faceBlendshapes[0])
+            if(eyesMovedRightScore > EYES_MOVE_RIGHT_THRESHOLD) {
+                eyesMovedRightCount += 1
             }
         }
     }

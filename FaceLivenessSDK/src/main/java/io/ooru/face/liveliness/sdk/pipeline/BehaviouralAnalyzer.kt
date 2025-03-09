@@ -139,9 +139,18 @@ class BehaviouralAnalyzer(
     fun getEyesMovementBehaviouralResult(previousStages: List<PipelineStage<TaskResult>>): FaceLivenessResult? {
         var weightage = 0.0;
         var score= 0.0;
-        //If eyes moved down in all stages without looking above, the
+        //If eyes moved in only one direction in all stages, the
         //Then give score 0 and weightage
-        if(previousStages.drop(1).all { it -> it.eyesMovedDownCount > 0 }) {
+        //Condition to check eyes moved to only one direction in all stages
+        val allStagesEyeUp = previousStages.drop(1).all { it -> it.eyesMovedUpCount > 0 }
+        val allStagesEyeDown = previousStages.drop(1).all { it -> it.eyesMovedDownCount > 0 }
+        val allStagesEyeLeft = previousStages.drop(1).all { it -> it.eyesMovedLeftCount > 0 }
+        val allStagesEyeRight = previousStages.drop(1).all { it -> it.eyesMovedRightCount > 0 }
+
+        if((allStagesEyeUp && !(allStagesEyeDown || allStagesEyeLeft || allStagesEyeRight))
+                    ||(allStagesEyeDown && !(allStagesEyeUp || allStagesEyeLeft || allStagesEyeRight))
+                    ||(allStagesEyeLeft && !(allStagesEyeUp || allStagesEyeDown || allStagesEyeRight))
+                    ||(allStagesEyeRight && !(allStagesEyeUp || allStagesEyeDown || allStagesEyeLeft))) {
             score = 0.0
             weightage = FaceLivenessAlgorithm.EyeMovementBehaviour.weightage
             val result = FaceLivenessResult(FaceLivenessAlgorithm.EyeMovementBehaviour.name, weightage)
