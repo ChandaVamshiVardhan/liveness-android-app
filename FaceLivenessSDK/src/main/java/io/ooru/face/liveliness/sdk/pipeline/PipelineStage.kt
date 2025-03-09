@@ -33,7 +33,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     companion object {
         const val SMILE_THRESHOLD = 0.5
         const val BLINK_THRESHOLD = 0.5
-        const val EYES_MOVE_DOWN_THRESHOLD = 0.4
+        const val EYES_MOVE_DOWN_THRESHOLD = 0.2
 
         fun calculateSmileProbability(faceBlendshapes: List<Category>): Float {
             val mouthSmileLeft = faceBlendshapes[44].score()

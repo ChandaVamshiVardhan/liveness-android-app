@@ -139,21 +139,6 @@ class BehaviouralAnalyzer(
     fun getEyesMovementBehaviouralResult(previousStages: List<PipelineStage<TaskResult>>): FaceLivenessResult? {
         var weightage = 0.0;
         var score= 0.0;
-        //If atleast one eyes move down not detected, the
-        //Then give score 0 and weightage
-        if(previousStages.drop(1).none { it -> it.eyesMovedDownCount > 0 }) {
-            score = 0.0
-            weightage = FaceLivenessAlgorithm.EyeMovementBehaviour.weightage
-            val result = FaceLivenessResult(FaceLivenessAlgorithm.EyeMovementBehaviour.name, weightage)
-            result.score = score
-            result.faceResult = FaceResult.FAKE
-            result.status = Status.SUCCESS
-            // Get a map of all stage names and their smile counts
-            val eyesMoveDownCountsMap = previousStages.associate { it.javaClass.simpleName to it.eyesMovedDownCount }
-            result.responseJson = JSONObject(eyesMoveDownCountsMap)
-            return result
-        }
-
         //If eyes moved down in all stages without looking above, the
         //Then give score 0 and weightage
         if(previousStages.drop(1).all { it -> it.eyesMovedDownCount > 0 }) {
