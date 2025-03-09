@@ -144,13 +144,13 @@ class BehaviouralAnalyzer(
         //Condition to check eyes moved to only one direction in all stages
         val allStagesEyeUp = previousStages.drop(1).all { it -> it.eyesMovedUpCount > 0 }
         val allStagesEyeDown = previousStages.drop(1).all { it -> it.eyesMovedDownCount > 0 }
-        val allStagesEyeLeft = previousStages.drop(1).all { it -> it.eyesMovedLeftCount > 0 }
-        val allStagesEyeRight = previousStages.drop(1).all { it -> it.eyesMovedRightCount > 0 }
+        val allStagesEyeIn = previousStages.drop(1).all { it -> it.eyesLookInCount > 0 }
+        val allStagesEyeOut = previousStages.drop(1).all { it -> it.eyesLookOutCount > 0 }
 
-        if((allStagesEyeUp && !(allStagesEyeDown || allStagesEyeLeft || allStagesEyeRight))
-                    ||(allStagesEyeDown && !(allStagesEyeUp || allStagesEyeLeft || allStagesEyeRight))
-                    ||(allStagesEyeLeft && !(allStagesEyeUp || allStagesEyeDown || allStagesEyeRight))
-                    ||(allStagesEyeRight && !(allStagesEyeUp || allStagesEyeDown || allStagesEyeLeft))) {
+        if((allStagesEyeUp && !(allStagesEyeDown || allStagesEyeIn || allStagesEyeOut))
+                    ||(allStagesEyeDown && !(allStagesEyeUp || allStagesEyeIn || allStagesEyeOut))
+                    ||(allStagesEyeIn && !(allStagesEyeUp || allStagesEyeDown || allStagesEyeOut))
+                    ||(allStagesEyeOut && !(allStagesEyeUp || allStagesEyeDown || allStagesEyeIn))) {
             score = 0.0
             weightage = FaceLivenessAlgorithm.EyeMovementBehaviour.weightage
             val result = FaceLivenessResult(FaceLivenessAlgorithm.EyeMovementBehaviour.name, weightage)
