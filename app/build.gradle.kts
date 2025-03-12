@@ -20,7 +20,7 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -53,25 +53,12 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
     implementation(project(":FaceLivenessSDK"))
+    implementation(project(":FaceLivenessFrontend"))
 
     // Navigation library
     val nav_version = "2.8.7"
     implementation("androidx.navigation:navigation-fragment-ktx:${nav_version}")
     implementation("androidx.navigation:navigation-ui-ktx:${nav_version}")
-
-    // CameraX core library
-    val cameraxVersion = "1.4.1"
-    implementation("androidx.camera:camera-core:${cameraxVersion}")
-
-    // CameraX Camera2 extensions
-    implementation("androidx.camera:camera-camera2:${cameraxVersion}")
-
-    // CameraX Lifecycle library
-    implementation("androidx.camera:camera-lifecycle:${cameraxVersion}")
-    implementation("androidx.camera:camera-extensions:${cameraxVersion}")
-
-    // CameraX View class
-    implementation("androidx.camera:camera-view:${cameraxVersion}")
 
     // WindowManager
     implementation("androidx.window:window:1.3.0")
@@ -83,6 +70,4 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 
-    // MediaPipe Library
-    implementation("com.google.mediapipe:tasks-vision:0.10.14")
 }

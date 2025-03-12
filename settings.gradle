@@ -30,3 +30,4 @@ dependencyResolutionManagement {
 rootProject.name = "BioChq Face Liveness SDK"
 include ':app'
 include ':FaceLivenessSDK'
+include ':FaceLivenessFrontend'

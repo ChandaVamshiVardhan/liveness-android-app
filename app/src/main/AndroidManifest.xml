@@ -40,7 +40,7 @@
         tools:ignore="AllowBackup">
 
         <activity
-            android:name="io.ooru.face.liveness.app.MainActivity"
+            android:name="io.ooru.face.liveness.frontend.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -56,7 +56,7 @@
                 android:name="android.notch_support"
                 android:value="true" />
         </activity>
-        <activity android:name=".SettingsActivity"
+        <activity android:name="io.ooru.face.liveness.frontend.SettingsActivity"
             android:theme="@style/Theme.BioChqFaceLiveness.NoActionBar" />
         <provider
             android:name="androidx.core.content.FileProvider"
