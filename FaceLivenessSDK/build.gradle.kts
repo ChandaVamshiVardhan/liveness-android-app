@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
@@ -69,18 +67,11 @@ dependencies {
 
 }
 
-val localPropertiesFile = rootProject.file("${projectDir}/../local.properties")
-val localProperties = Properties()
-logger.info("localPropertiesFile: $localPropertiesFile")
-
-if (localPropertiesFile.exists()) {
-    logger.info("Loading properties from: $localPropertiesFile")
-    localPropertiesFile.inputStream().use { stream ->
-        localProperties.load(stream)
-    }
-} else {
-    logger.warn("Properties file does not exist: $localPropertiesFile")
-}
+// Access properties from project-level
+val artifactoryUsername: String by project
+val artifactoryPassword: String by project
+val artifactorySnapshotUrl: String by project
+val artifactoryReleaseUrl: String by project
 
 publishing {
     publications {
@@ -89,16 +80,10 @@ publishing {
             artifactId = "faceliveness-sdk"
             version = "1.0.0-SNAPSHOT"
 
-            logger.info("artifactId: $artifactId")
-            logger.info("artifactVersion: $version")
             val isSnapshot = version.toString().endsWith("SNAPSHOT")
-            logger.info("isSnapshot: $isSnapshot")
-            val artifactoryUrl: String = (if (isSnapshot)
-                localProperties["artifactorySnapshotUrl"]
-            else
-                localProperties["artifactoryReleaseUrl"]) as String? ?: ""
-            logger.info("artifactoryUrl: $artifactoryUrl")
+            val artifactoryUrl = if (isSnapshot) artifactorySnapshotUrl else artifactoryReleaseUrl
             project.ext.set("artifactoryUrl", artifactoryUrl)
+
             afterEvaluate {
                 from(components["release"])
             }
@@ -110,9 +95,12 @@ publishing {
             logger.info("artifactoryUrl: ${project.ext.get("artifactoryUrl")}")
             url = uri(project.ext.get("artifactoryUrl") as String)
             credentials {
-                username = localProperties["artifactoryUsername"] as String? ?: ""
-                password = localProperties["artifactoryPassword"] as String? ?: ""
+                username = artifactoryUsername
+                password = artifactoryPassword
             }
         }
     }
 }
+
+
+
