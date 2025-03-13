@@ -4,6 +4,8 @@ plugins {
     id("maven-publish")
 }
 
+version = "1.0.0-SNAPSHOT"
+
 android {
     namespace = "io.ooru.face.liveliness.sdk"
     compileSdk = 35
@@ -73,30 +75,31 @@ val artifactoryPassword: String by project
 val artifactorySnapshotUrl: String by project
 val artifactoryReleaseUrl: String by project
 
+val isSnapshot = version.toString().endsWith("SNAPSHOT")
+val artifactoryUrl = if (isSnapshot) artifactorySnapshotUrl else artifactoryReleaseUrl
+project.ext.set("artifactoryUrl", artifactoryUrl)
+
 publishing {
     publications {
         create<MavenPublication>("aar") {
             groupId = "io.ooru.biometrics"
             artifactId = "faceliveness-sdk"
-            version = "1.0.0-SNAPSHOT"
+            version = project.version.toString()
 
-            val isSnapshot = version.toString().endsWith("SNAPSHOT")
-            val artifactoryUrl = if (isSnapshot) artifactorySnapshotUrl else artifactoryReleaseUrl
-            project.ext.set("artifactoryUrl", artifactoryUrl)
+            repositories {
+                maven {
+                    isAllowInsecureProtocol = true
+                    logger.info("artifactoryUrl: ${project.ext.get("artifactoryUrl")}")
+                    url = uri(project.ext.get("artifactoryUrl") as String)
+                    credentials {
+                        username = artifactoryUsername
+                        password = artifactoryPassword
+                    }
+                }
+            }
 
             afterEvaluate {
                 from(components["release"])
-            }
-        }
-    }
-    repositories {
-        maven {
-            isAllowInsecureProtocol = true
-            logger.info("artifactoryUrl: ${project.ext.get("artifactoryUrl")}")
-            url = uri(project.ext.get("artifactoryUrl") as String)
-            credentials {
-                username = artifactoryUsername
-                password = artifactoryPassword
             }
         }
     }

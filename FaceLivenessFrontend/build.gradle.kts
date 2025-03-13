@@ -2,8 +2,11 @@ plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
     id ("de.undercouch.download")
+    id("maven-publish")
 
 }
+
+version = "1.0.0-SNAPSHOT"
 
 android {
     namespace = "io.ooru.face.liveliness.frontend"
@@ -48,15 +51,15 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
-    implementation(project(":FaceLivenessSDK"))
+    implementation("io.ooru.biometrics:faceliveness-sdk:${version}")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 
-    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
     // Navigation library
-    val nav_version = "2.8.7"
+    val nav_version = "2.8.9"
     implementation("androidx.navigation:navigation-fragment-ktx:${nav_version}")
     implementation("androidx.navigation:navigation-ui-ktx:${nav_version}")
 
@@ -79,4 +82,41 @@ dependencies {
 
     // MediaPipe Library
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
+}
+
+// Access properties from project-level
+val artifactoryUsername: String by project
+val artifactoryPassword: String by project
+val artifactorySnapshotUrl: String by project
+val artifactoryReleaseUrl: String by project
+
+val isSnapshot = version.toString().endsWith("SNAPSHOT")
+val artifactoryUrl = if (isSnapshot) artifactorySnapshotUrl else artifactoryReleaseUrl
+project.ext.set("artifactoryUrl", artifactoryUrl)
+
+
+publishing {
+    publications {
+        create<MavenPublication>("aar") {
+            groupId = "io.ooru.biometrics"
+            artifactId = "faceliveness-frontend"
+            version = project.version.toString()
+
+            repositories {
+                maven {
+                    isAllowInsecureProtocol = true
+                    logger.info("artifactoryUrl: ${project.ext.get("artifactoryUrl")}")
+                    url = uri(project.ext.get("artifactoryUrl") as String)
+                    credentials {
+                        username = artifactoryUsername
+                        password = artifactoryPassword
+                    }
+                }
+            }
+
+            afterEvaluate {
+                from(components["release"])
+            }
+        }
+    }
 }

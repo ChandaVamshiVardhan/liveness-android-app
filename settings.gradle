@@ -20,9 +20,39 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+ext {
+    artifactorySnapshotUrl="http://biometrics.credissuer.com:8081/repository/oorusdk-snapshot/"
+    actifactoryReleaseUrl="http://biometrics.credissuer.com:8081/repository/oorusdk-release/"
+}
+
+// Load local properties
+def localProperties = new Properties()
+file("local.properties").withInputStream { stream ->
+    localProperties.load(stream)
+}
+
+def artifactoryUsername = localProperties.getProperty("artifactoryUsername")
+def artifactoryPassword = localProperties.getProperty("artifactoryPassword")
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven {
+            setAllowInsecureProtocol(true)
+            url = settings.ext.artifactorySnapshotUrl
+            credentials {
+                username = artifactoryUsername
+                password = artifactoryPassword
+            }
+        }
+        maven {
+            setAllowInsecureProtocol(true)
+            url = settings.ext.actifactoryReleaseUrl
+            credentials {
+                username = artifactoryUsername
+                password = artifactoryPassword
+            }
+        }
         google()
         mavenCentral()
     }
@@ -31,3 +61,5 @@ rootProject.name = "BioChq Face Liveness SDK"
 include ':app'
 include ':FaceLivenessSDK'
 include ':FaceLivenessFrontend'
+
+
