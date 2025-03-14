@@ -7,11 +7,9 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.Log
-import android.widget.Toast
-import io.ooru.face.liveness.sdk.helper.FaceDetectorHelper
-import com.google.mediapipe.tasks.components.containers.Category
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
+import io.ooru.face.liveness.sdk.helper.FaceDetectorHelper
 import io.ooru.face.liveness.sdk.helper.FaceLandmarkerHelper
 import io.ooru.face.liveness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import io.ooru.face.liveness.sdk.pipeline.constants.FaceDetectionType

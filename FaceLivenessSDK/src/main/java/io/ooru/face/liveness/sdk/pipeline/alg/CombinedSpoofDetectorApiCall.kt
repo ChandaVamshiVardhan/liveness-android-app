@@ -8,7 +8,6 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.util.Log
 import com.google.mediapipe.tasks.core.TaskResult
-import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import io.ooru.face.liveness.sdk.R
 import io.ooru.face.liveness.sdk.helper.SpoofDetectionHelper

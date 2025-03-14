@@ -3,13 +3,17 @@ package io.ooru.face.liveness.sdk.helper
 import android.util.Log
 import io.ooru.face.liveness.sdk.pipeline.alg.Color
 import io.ooru.face.liveness.sdk.pipeline.alg.FaceLivenessAlgorithm
-import okhttp3.*
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONObject
 import java.io.IOException
-import java.net.URLEncoder
 import java.util.concurrent.CountDownLatch
 
 

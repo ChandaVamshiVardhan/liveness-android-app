@@ -7,11 +7,10 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.Log
 import android.view.View
-import io.ooru.face.liveness.sdk.helper.FaceDetectorHelper
 import com.google.mediapipe.tasks.core.TaskResult
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
+import io.ooru.face.liveness.sdk.helper.FaceDetectorHelper
 import io.ooru.face.liveness.sdk.helper.FaceLandmarkerHelper
-import io.ooru.face.liveness.sdk.pipeline.alg.FaceLivenessAlgorithm
 import io.ooru.face.liveness.sdk.pipeline.constants.FaceDetectionType
 import io.ooru.face.liveness.sdk.pipeline.constants.Status
 import java.util.concurrent.CountDownLatch

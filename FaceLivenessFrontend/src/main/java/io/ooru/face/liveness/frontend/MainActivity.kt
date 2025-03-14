@@ -12,9 +12,8 @@ import androidx.camera.core.CameraSelector
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.navigation.fragment.NavHostFragment
-import io.ooru.face.liveness.frontend.R
-import io.ooru.face.liveness.frontend.databinding.ActivityMainBinding
 import io.ooru.face.liveness.frontend.constant.Settings
+import io.ooru.face.liveness.frontend.databinding.ActivityMainBinding
 import io.ooru.face.liveness.frontend.db.SettingsDBHelper
 import java.io.File
 

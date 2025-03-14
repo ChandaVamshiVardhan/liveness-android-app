@@ -81,8 +81,8 @@ class BehaviouralAnalyzer(
     }
 
     fun getSmileBehaviourResult(previousStages: List<PipelineStage<TaskResult>>): FaceLivenessResult? {
-        var weightage = 0.0;
-        var score= 0.0;
+        var weightage = 0.0
+        var score= 0.0
         //If all stages having smile count greater than 0, then it is suspicious to be showing a smiling photo/video.
         //Then give score 0 and weightage
         if(previousStages.drop(1).all { it -> it.smileCount > 0 }) {
@@ -117,8 +117,8 @@ class BehaviouralAnalyzer(
     }
 
     fun getBlinkBehaviourResult(previousStages: List<PipelineStage<TaskResult>>): FaceLivenessResult? {
-        var weightage = 0.0;
-        var score= 0.0;
+        var weightage = 0.0
+        var score= 0.0
         //If atleast one blink is not detected and no eye movement to down, the
         //Then give score 0 and weightage
         if(previousStages.drop(1).none { it -> it.blinkCount > 0 } && previousStages.drop(1).none { it -> it.eyesMovedDownCount > 0 }) {
@@ -137,8 +137,8 @@ class BehaviouralAnalyzer(
     }
 
     fun getEyesMovementBehaviouralResult(previousStages: List<PipelineStage<TaskResult>>): FaceLivenessResult? {
-        var weightage = 0.0;
-        var score= 0.0;
+        var weightage = 0.0
+        var score= 0.0
         //If eyes moved in only one direction in all stages, the
         //Then give score 0 and weightage
         //Condition to check eyes moved to only one direction in all stages

@@ -16,7 +16,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import io.ooru.face.liveness.frontend.R
 import io.ooru.face.liveness.frontend.SettingsActivity.SettingsAdapter.SettingsViewHolder
 import io.ooru.face.liveness.frontend.constant.SettingType
 import io.ooru.face.liveness.frontend.constant.Settings.Companion.getSettingsFor
