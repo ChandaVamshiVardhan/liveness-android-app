@@ -19,7 +19,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Enable instant app support -->
-    <dist:module dist:instant="true" />
+  <!--  <dist:module dist:instant="true" /> -->
 
     <application
         android:allowBackup="true"

@@ -10,7 +10,6 @@ import android.util.AttributeSet
 import android.util.Log
 import android.view.View
 import androidx.core.content.ContextCompat
-import com.google.mediapipe.examples.facedetection.FaceDetectorHelper
 import com.google.mediapipe.tasks.components.containers.NormalizedKeypoint
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import com.google.mediapipe.tasks.core.TaskResult
@@ -18,10 +17,10 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
-import io.ooru.face.liveliness.frontend.R
-import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
-import io.ooru.face.liveliness.sdk.pipeline.FaceLivenessPipeline
-import io.ooru.face.liveliness.sdk.pipeline.constants.ErrorCodes
+import io.ooru.face.liveness.sdk.helper.FaceDetectorHelper
+import io.ooru.face.liveness.sdk.helper.FaceLandmarkerHelper
+import io.ooru.face.liveness.sdk.pipeline.FaceLivenessPipeline
+import io.ooru.face.liveness.sdk.pipeline.constants.ErrorCodes
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min

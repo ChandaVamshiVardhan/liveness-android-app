@@ -4,7 +4,7 @@ import androidx.camera.core.CameraSelector
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import io.ooru.face.liveliness.sdk.helper.FaceLandmarkerHelper
+import io.ooru.face.liveness.sdk.helper.FaceLandmarkerHelper
 
 /**
  *  This ViewModel is used to store face landmarker helper settings

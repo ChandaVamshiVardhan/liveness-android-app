@@ -2,7 +2,7 @@ package io.ooru.face.liveness.frontend.db
 
 import android.content.Context
 import android.util.Log
-import io.ooru.face.liveliness.sdk.helper.SqliteExporter
+import io.ooru.face.liveness.sdk.helper.SqliteExporter
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream

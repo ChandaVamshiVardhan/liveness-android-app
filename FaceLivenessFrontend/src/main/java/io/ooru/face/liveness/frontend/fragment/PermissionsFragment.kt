@@ -10,7 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.Navigation
-import io.ooru.face.liveliness.frontend.R
+import io.ooru.face.liveness.frontend.R
 
 class PermissionsFragment : Fragment() {
 

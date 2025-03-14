@@ -9,7 +9,7 @@ import android.widget.Button
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
-import io.ooru.face.liveliness.frontend.R
+import io.ooru.face.liveness.frontend.R
 import io.ooru.face.liveness.frontend.MainViewModel
 
 class InitialFragment : Fragment() {

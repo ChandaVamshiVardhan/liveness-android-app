@@ -7,7 +7,7 @@ plugins {
 version = "1.0.0-SNAPSHOT"
 
 android {
-    namespace = "io.ooru.face.liveliness.sdk"
+    namespace = "io.ooru.face.liveness.sdk"
     compileSdk = 35
 
     defaultConfig {

@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id ("de.undercouch.download")
 }
+version = "1.0.0-SNAPSHOT"
 
 android {
     namespace = "io.ooru.face.liveness.app"
@@ -16,11 +17,13 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        multiDexEnabled = true
+        
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -50,13 +53,14 @@ dependencies {
     // App compat and UI things
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
-    implementation(project(":FaceLivenessSDK"))
-    implementation(project(":FaceLivenessFrontend"))
+    implementation("io.ooru.biometrics:faceliveness-frontend:1.0.0-SNAPSHOT")
+    implementation("io.ooru.biometrics:faceliveness-sdk:1.0.0-SNAPSHOT")
+    //implementation(project(":FaceLivenessFrontend"))
 
     // Navigation library
-    val nav_version = "2.8.7"
+    val nav_version = "2.8.9"
     implementation("androidx.navigation:navigation-fragment-ktx:${nav_version}")
     implementation("androidx.navigation:navigation-ui-ktx:${nav_version}")
 
@@ -69,5 +73,6 @@ dependencies {
     // Instrumented testing
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    implementation("androidx.multidex:multidex:2.0.1")
 
 }
