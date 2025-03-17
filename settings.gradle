@@ -32,7 +32,7 @@ def artifactoryPassword = localProperties.getProperty("artifactoryPassword")
 
 ext {
     artifactorySnapshotUrl=localProperties.getProperty("artifactorySnapshotUrl")
-    actifactoryReleaseUrl=localProperties.getProperty("actifactoryReleaseUrl")
+    artifactoryReleaseUrl=localProperties.getProperty("artifactoryReleaseUrl")
 }
 
 dependencyResolutionManagement {
@@ -48,7 +48,7 @@ dependencyResolutionManagement {
         }
         maven {
             setAllowInsecureProtocol(true)
-            url = settings.ext.actifactoryReleaseUrl
+            url = settings.ext.artifactoryReleaseUrl
             credentials {
                 username = artifactoryUsername
                 password = artifactoryPassword
