@@ -33,7 +33,7 @@
         tools:ignore="AllowBackup">
 
         <activity
-            android:name="io.ooru.face.liveness.frontend.MainActivity"
+            android:name="io.ooru.face.liveness.frontend.BioChqFaceLivenessMainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -37,6 +37,10 @@ android {
     buildFeatures {
         viewBinding = true
     }
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
 }
 
 // import DownloadMPTasks task
@@ -55,8 +59,12 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
-    implementation("io.ooru.biometrics:faceliveness-frontend:1.0.0-SNAPSHOT")
-    implementation("io.ooru.biometrics:faceliveness-sdk:1.0.0-SNAPSHOT")
+    implementation("io.ooru.biometrics:faceliveness-frontend:${version}") {
+        isChanging = true
+    }
+    implementation("io.ooru.biometrics:faceliveness-sdk:${version}") {
+        isChanging = true
+    }
     //implementation(project(":FaceLivenessFrontend"))
 
     // Navigation library

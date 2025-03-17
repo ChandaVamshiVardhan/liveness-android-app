@@ -16,8 +16,11 @@ import io.ooru.face.liveness.frontend.constant.Settings
 import io.ooru.face.liveness.frontend.databinding.ActivityMainBinding
 import io.ooru.face.liveness.frontend.db.SettingsDBHelper
 import java.io.File
+import android.content.Context
+import android.content.pm.PackageManager
 
-class MainActivity : AppCompatActivity() {
+
+class BioChqFaceLivenessMainActivity : AppCompatActivity() {
     private lateinit var activityMainBinding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
     private val exportViewModel= ExportViewModel()
@@ -44,6 +47,17 @@ class MainActivity : AppCompatActivity() {
         exportViewModel.exportResult.observe(this) { zipFile ->
             zipFile?.let { shareFile(it) }
         }
+    }
+
+    fun getFileProviderAuthority(context: Context): String? {
+        val packageManager = context.packageManager
+        val providers = packageManager.queryContentProviders(context.packageName, context.applicationInfo.uid, PackageManager.GET_META_DATA)
+        providers?.forEach { providerInfo ->
+            if (FileProvider::class.java.name == providerInfo.name) {
+                return providerInfo.authority
+            }
+        }
+        return null
     }
 
     private fun updateToggleCameraActionBackground(facing: Int) {
@@ -85,13 +99,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun shareFile(file: File) {
-        val uri = FileProvider.getUriForFile(this, "${packageName}.provider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/zip"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        getFileProviderAuthority(this)?.let {
+            val uri = FileProvider.getUriForFile(this, it, file)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/zip"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "Share Test Results"))
         }
-        startActivity(Intent.createChooser(intent, "Share Test Results"))
     }
 
     override fun onResume() {

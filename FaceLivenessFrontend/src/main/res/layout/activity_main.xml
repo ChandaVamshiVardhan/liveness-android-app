@@ -40,7 +40,7 @@
             android:keepScreenOn="true"
             app:defaultNavHost="true"
             app:navGraph="@navigation/nav_graph"
-            tools:context="io.ooru.face.liveness.frontend.MainActivity"
+            tools:context="io.ooru.face.liveness.frontend.BioChqFaceLivenessMainActivity"
             />
 
         <androidx.appcompat.widget.Toolbar

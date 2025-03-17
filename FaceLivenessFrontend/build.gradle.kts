@@ -51,7 +51,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
-    implementation("io.ooru.biometrics:faceliveness-sdk:1.0.0-SNAPSHOT")
+    implementation("io.ooru.biometrics:faceliveness-sdk:${version}") {
+        isChanging = true
+    }
     //implementation(project(":FaceLivenessSDK"))
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
