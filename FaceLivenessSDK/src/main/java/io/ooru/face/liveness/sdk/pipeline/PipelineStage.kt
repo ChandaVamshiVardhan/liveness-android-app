@@ -92,6 +92,16 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     var eyesLookInCount = 0
     var eyesLookOutCount = 0
 
+    var eyesMovedUpMinScore:Float = 1.0F
+    var eyesMovedDownMinScore:Float = 1.0F
+    var eyesLookInMinScore:Float = 1.0F
+    var eyesLookOutMinScore:Float = 1.0F
+
+    var eyesMovedUpMaxScore:Float = 0.0F
+    var eyesMovedDownMaxScore:Float = 0.0F
+    var eyesLookInMaxScore:Float = 0.0F
+    var eyesLookOutMaxScore:Float = 0.0F
+
     private val apiCalls by lazy { initApiCalls() }
 
 
@@ -147,7 +157,11 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
     }
 
     override fun toString(): String {
-        return "${this.javaClass.simpleName}(detectionType=$detectionType, status=$status, errorMessage=$errorMessage)"
+        return "${this.getStageName()}(status=$status, errorMessage=$errorMessage)"
+    }
+
+    open fun getStageName(): String {
+        return this.javaClass.simpleName
     }
 
     fun onFaceDetectedInBounds(taskResult: T?, imageBytes: ByteArray?, canvas: Canvas? = null, boundingBoxRect: RectF?, context : Context?=null,previousStages: List<PipelineStage<TaskResult>>) {
@@ -256,21 +270,45 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
             }
 
             val eyesMovedUpScore = calculateEyesMoveUpProbability(faceBlendshapes[0])
+            if(eyesMovedUpScore < eyesMovedUpMinScore) {
+                eyesMovedUpMinScore = eyesMovedUpScore
+            }
+            if(eyesMovedUpScore > eyesMovedUpMaxScore) {
+                eyesMovedUpMaxScore = eyesMovedUpScore
+            }
             if(eyesMovedUpScore > EYES_MOVE_UP_THRESHOLD) {
                 eyesMovedUpCount += 1
             }
 
             val eyesMovedDownScore = calculateEyesMoveDownProbability(faceBlendshapes[0])
-            if(eyesMovedDownScore > EYES_MOVE_DOWN_THRESHOLD) {
+            if(eyesMovedDownScore < eyesMovedDownMinScore) {
+                eyesMovedDownMinScore = eyesMovedDownScore
+            }
+            if(eyesMovedDownScore > eyesMovedDownMaxScore) {
+                eyesMovedDownMaxScore = eyesMovedDownScore
+            }
+            if((eyesMovedDownScore - eyesMovedDownMinScore) > EYES_MOVE_DOWN_THRESHOLD) {
                 eyesMovedDownCount += 1
             }
 
             val eyesMovedLookInScore = calculateEyesLookInProbability(faceBlendshapes[0])
+            if(eyesMovedLookInScore < eyesLookInMinScore) {
+                eyesLookInMinScore = eyesMovedLookInScore
+            }
+            if(eyesMovedLookInScore > eyesLookInMaxScore) {
+                eyesLookInMaxScore = eyesMovedLookInScore
+            }
             if(eyesMovedLookInScore > EYES_LOOK_IN_THRESHOLD) {
                 eyesLookInCount += 1
             }
 
             val eyesLookOutScore = calculateEyesLookOutProbability(faceBlendshapes[0])
+            if(eyesLookOutScore < eyesLookOutMinScore) {
+                eyesLookOutMinScore = eyesLookOutScore
+            }
+            if(eyesLookOutScore > eyesLookOutMaxScore) {
+                eyesLookOutMaxScore = eyesLookOutScore
+            }
             if(eyesLookOutScore > EYES_LOOK_OUT_THRESHOLD) {
                 eyesLookOutCount += 1
             }

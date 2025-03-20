@@ -13,7 +13,7 @@ class CombinedSpoofDetectionAnalyzer(
     faceNotDetectedCallback: (() -> Unit)?,
     multipleFaceDetectedCallback: (() -> Unit)?,
     onErrorCallback : ((errorCode: Int, error: String) -> Unit)?,
-    private val colorBased: Boolean = false,
+    private val color: Color? = null,
     private val showColorInsideOval: Boolean = false,
     private val getDebugImages: Boolean = false,
     private val apiCallsRetryCount:Int = RETRY_COUNT,
@@ -35,30 +35,21 @@ class CombinedSpoofDetectionAnalyzer(
     }
 
     override fun initApiCalls(): List<FaceLivenessAPICall<in FaceLandmarkerResult>> {
-        if(colorBased) {
-            return Color.values().map { color ->
-                CombinedSpoofDetectorApiCall(
-                    color = color,
-                    spoofDetectionHelper = spoofDetectionHelper,
-                    retryCount = apiCallsRetryCount,
-                    skipFramesDurationBeforeProcessingMilliSeconds = skipFramesDurationBeforeProcessingMilliSeconds,
-                    showColorInsideOval = showColorInsideOval,
-                    getDebugImages = getDebugImages,
-                    concurrentAPICalls = concurrentAPICalls
-                )
-            }
-        } else {
-            return listOf(
-                CombinedSpoofDetectorApiCall(
-                    color = null,
-                    spoofDetectionHelper = spoofDetectionHelper,
-                    retryCount = apiCallsRetryCount,
-                    skipFramesDurationBeforeProcessingMilliSeconds = skipFramesDurationBeforeProcessingMilliSeconds,
-                    getDebugImages = getDebugImages,
-                    concurrentAPICalls = concurrentAPICalls
-                )
+        return listOf(
+            CombinedSpoofDetectorApiCall(
+                color = color,
+                spoofDetectionHelper = spoofDetectionHelper,
+                retryCount = apiCallsRetryCount,
+                skipFramesDurationBeforeProcessingMilliSeconds = skipFramesDurationBeforeProcessingMilliSeconds,
+                showColorInsideOval = showColorInsideOval,
+                getDebugImages = getDebugImages,
+                concurrentAPICalls = concurrentAPICalls
             )
-        }
+        )
+    }
+
+    override fun getStageName(): String {
+        return super.getStageName() +  (if (color != null) ":" + color.toString() else  "")
     }
 
 }

@@ -92,9 +92,7 @@ class BehaviouralAnalyzer(
             result.score = score
             result.faceResult = FaceResult.FAKE
             result.status = Status.SUCCESS
-            // Get a map of all stage names and their smile counts
-            val smileCountsMap = previousStages.drop(1).associate { it.javaClass.simpleName to it.smileCount }
-            result.responseJson = JSONObject(smileCountsMap)
+            result.responseJson = getFaceActionsDetailsForStages(previousStages)
             return result
         }
         val smileStage = previousStages.find { it -> FaceLivenessPipeline.isStageEqualsTo(it, SmileAnalyzer::class.javaObjectType) }
@@ -107,9 +105,7 @@ class BehaviouralAnalyzer(
                 result.score = score
                 result.faceResult = FaceResult.FAKE
                 result.status = Status.SUCCESS
-                // Get a map of all stage names and their smile counts
-                val smileCountsMap = previousStages.associate { it.javaClass.simpleName to it.smileCount }
-                result.responseJson = JSONObject(smileCountsMap)
+                result.responseJson = getFaceActionsDetailsForStages(previousStages)
                 return result
             }
         }
@@ -128,9 +124,7 @@ class BehaviouralAnalyzer(
             result.score = score
             result.faceResult = FaceResult.FAKE
             result.status = Status.SUCCESS
-            // Get a map of all stage names and their smile counts
-            val blinkCountsMap = previousStages.associate { it.javaClass.simpleName to it.blinkCount }
-            result.responseJson = JSONObject(blinkCountsMap)
+            result.responseJson = getFaceActionsDetailsForStages(previousStages)
             return result
         }
         return null
@@ -142,27 +136,57 @@ class BehaviouralAnalyzer(
         //If eyes moved in only one direction in all stages, the
         //Then give score 0 and weightage
         //Condition to check eyes moved to only one direction in all stages
-        val allStagesEyeUp = previousStages.drop(1).all { it -> it.eyesMovedUpCount > 0 }
-        val allStagesEyeDown = previousStages.drop(1).all { it -> it.eyesMovedDownCount > 0 }
-        val allStagesEyeIn = previousStages.drop(1).all { it -> it.eyesLookInCount > 0 }
-        val allStagesEyeOut = previousStages.drop(1).all { it -> it.eyesLookOutCount > 0 }
+        val stagesWithSomeEyesMovement = previousStages.drop(1).filter { it -> it.eyesMovedUpCount > 0 || it.eyesMovedDownCount > 0 || it.eyesLookInCount > 0 || it.eyesLookOutCount > 0 }
 
-        if((allStagesEyeUp && !(allStagesEyeDown || allStagesEyeIn || allStagesEyeOut))
-                    ||(allStagesEyeDown && !(allStagesEyeUp || allStagesEyeIn || allStagesEyeOut))
-                    ||(allStagesEyeIn && !(allStagesEyeUp || allStagesEyeDown || allStagesEyeOut))
-                    ||(allStagesEyeOut && !(allStagesEyeUp || allStagesEyeDown || allStagesEyeIn))) {
+        val allStagesEyeUp = stagesWithSomeEyesMovement.all { it -> it.eyesMovedUpCount > 0 }
+        val anyStagesEyeUp = stagesWithSomeEyesMovement.any { it -> it.eyesMovedUpCount > 0 }
+        val allStagesEyeDown = stagesWithSomeEyesMovement.all { it -> it.eyesMovedDownCount > 0 }
+        val anyStagesEyeDown = stagesWithSomeEyesMovement.any { it -> it.eyesMovedDownCount > 0 }
+        val allStagesEyeIn = stagesWithSomeEyesMovement.all { it -> it.eyesLookInCount > 0 }
+        val anyStagesEyeIn = stagesWithSomeEyesMovement.any { it -> it.eyesLookInCount > 0 }
+        val allStagesEyeOut = stagesWithSomeEyesMovement.all { it -> it.eyesLookOutCount > 0 }
+        val anyStagesEyeOut = stagesWithSomeEyesMovement.any { it -> it.eyesLookOutCount > 0 }
+
+        if(stagesWithSomeEyesMovement.isEmpty() || (allStagesEyeUp && !(anyStagesEyeDown || anyStagesEyeIn || anyStagesEyeOut))
+                    ||(allStagesEyeDown && !(anyStagesEyeUp || anyStagesEyeIn || anyStagesEyeOut))
+                    ||(allStagesEyeIn && !(anyStagesEyeUp || anyStagesEyeDown || anyStagesEyeOut))
+                    ||(allStagesEyeOut && !(anyStagesEyeUp || anyStagesEyeDown || anyStagesEyeIn))) {
             score = 0.0
             weightage = FaceLivenessAlgorithm.EyeMovementBehaviour.weightage
             val result = FaceLivenessResult(FaceLivenessAlgorithm.EyeMovementBehaviour.name, weightage)
             result.score = score
             result.faceResult = FaceResult.FAKE
             result.status = Status.SUCCESS
-            // Get a map of all stage names and their smile counts
-            val eyesMoveDownCountsMap = previousStages.associate { it.javaClass.simpleName to it.eyesMovedDownCount }
-            result.responseJson = JSONObject(eyesMoveDownCountsMap)
+            result.responseJson = getFaceActionsDetailsForStages(previousStages)
             return result
         }
-        return null
+        val result = FaceLivenessResult(FaceLivenessAlgorithm.EyeMovementBehaviour.name, 0.0)
+        result.responseJson = getFaceActionsDetailsForStages(previousStages)
+        return result
+    }
+
+    private fun getFaceActionsDetailsForStages(previousStages: List<PipelineStage<TaskResult>>): JSONObject {
+        //For each stages, collect the details such as eyes movement count, blink count, smile count, and each eye movement's min score and max score as a map and then convert it to JSONObject
+        val faceActionsDetails = previousStages.associate {
+            (it.javaClass.simpleName + it.getStageName()) to mapOf(
+                "eyesMovedUpCount" to it.eyesMovedUpCount,
+                "eyesMovedDownCount" to it.eyesMovedDownCount,
+                "eyesLookInCount" to it.eyesLookInCount,
+                "eyesLookOutCount" to it.eyesLookOutCount,
+                "blinkCount" to it.blinkCount,
+                "smileCount" to it.smileCount,
+                "eyesMovedUpMinScore" to it.eyesMovedUpMinScore,
+                "eyesMovedDownMinScore" to it.eyesMovedDownMinScore,
+                "eyesLookInMinScore" to it.eyesLookInMinScore,
+                "eyesLookOutMinScore" to it.eyesLookOutMinScore,
+                "eyesMovedUpMaxScore" to it.eyesMovedUpMaxScore,
+                "eyesMovedDownMaxScore" to it.eyesMovedDownMaxScore,
+                "eyesLookInMaxScore" to it.eyesLookInMaxScore,
+                "eyesLookOutMaxScore" to it.eyesLookOutMaxScore,
+            )
+        }
+        val jsonObject = JSONObject(faceActionsDetails)
+        return jsonObject
     }
 
 

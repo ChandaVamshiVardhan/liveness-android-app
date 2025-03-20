@@ -45,8 +45,8 @@ class CombinedSpoofDetectorApiCall(
         if(color != null) {
             //Show the this.color on the canvas with 90 % opacity all over the screen
             showColoredShape(canvas, boundingBoxRect)
-            val (r,g,b) = color
-            colorSuffix = "-Color:${r},${g},${b}"
+
+            colorSuffix = "-${color.toString()}"
         }
         if(startTime != null) {
             skipsCompleted =

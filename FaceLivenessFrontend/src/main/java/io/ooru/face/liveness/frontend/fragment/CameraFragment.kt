@@ -52,6 +52,7 @@ import io.ooru.face.liveness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveness.frontend.MainViewModel
 import io.ooru.face.liveness.frontend.OverlayView
 import io.ooru.face.liveness.frontend.db.FaceLivenessResultDatabaseHelper
+import io.ooru.face.liveness.sdk.pipeline.alg.Color
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -233,7 +234,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
             )
         ) as List<PipelineStage<in TaskResult>>
 
-        val middleShufflableStages = listOf(
+        var middleStages1 = mutableListOf(
             SmileAnalyzer(
                 faceLandmarkerHelper,
                 faceDetectorHelper,
@@ -254,20 +255,25 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                 concurrentAPICalls = viewModel.concurrentAPICalls,
                 skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
             ),
-            CombinedSpoofDetectionAnalyzer(
-                faceLandmarkerHelper,
-                faceDetectorHelper,
-                ::handleFaceNotDetected,
-                ::handleMultipleFacesDetected,
-                ::handleErrorOccurred,
-                colorBased = true,
-                showColorInsideOval = viewModel.showColorInsideOval,
-                getDebugImages = viewModel.needsDebugImages,
-                apiCallsRetryCount = viewModel.apiCallsRetryCount,
-                concurrentAPICalls = viewModel.concurrentAPICalls,
-                skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
-            ),
         ) as List<PipelineStage<in TaskResult>>
+
+        val middleStages2 = Color.values().map { color ->
+                CombinedSpoofDetectionAnalyzer(
+                    faceLandmarkerHelper,
+                    faceDetectorHelper,
+                    ::handleFaceNotDetected,
+                    ::handleMultipleFacesDetected,
+                    ::handleErrorOccurred,
+                    color = color,
+                    showColorInsideOval = viewModel.showColorInsideOval,
+                    getDebugImages = viewModel.needsDebugImages,
+                    apiCallsRetryCount = viewModel.apiCallsRetryCount,
+                    concurrentAPICalls = viewModel.concurrentAPICalls,
+                    skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
+                )
+            } as List<PipelineStage<in TaskResult>>
+
+        val middleShufflableStages = middleStages1 + middleStages2
 
         var finishingStages = mutableListOf<PipelineStage<in TaskResult>>()
         if(viewModel.enableFaceBlendAnalysis) {

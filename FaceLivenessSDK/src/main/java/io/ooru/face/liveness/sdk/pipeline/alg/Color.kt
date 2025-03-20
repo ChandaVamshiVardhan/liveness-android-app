@@ -31,4 +31,9 @@ sealed class Color(val colorCode:Int) {
     operator fun component3(): Int {
         return getBlue()
     }
+
+    override fun toString(): String {
+        val (r,g,b) = this
+        return "Color(${r},${g},${b})"
+    }
 }
