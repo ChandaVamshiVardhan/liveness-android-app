@@ -49,17 +49,6 @@ class BioChqFaceLivenessMainActivity : AppCompatActivity() {
         }
     }
 
-    fun getFileProviderAuthority(context: Context): String? {
-        val packageManager = context.packageManager
-        val providers = packageManager.queryContentProviders(context.packageName, context.applicationInfo.uid, PackageManager.GET_META_DATA)
-        providers?.forEach { providerInfo ->
-            if (FileProvider::class.java.name == providerInfo.name) {
-                return providerInfo.authority
-            }
-        }
-        return null
-    }
-
     private fun updateToggleCameraActionBackground(facing: Int) {
         val menuItem = findViewById<View>(R.id.action_toggle_camera)
         val colorResId = if (facing == CameraSelector.LENS_FACING_BACK) {
@@ -123,6 +112,19 @@ class BioChqFaceLivenessMainActivity : AppCompatActivity() {
             Settings.getSettingsFor(setting.property).ifPresent { prop ->
                 prop.setter(viewModel, setting.value)
             }
+        }
+    }
+
+    companion object {
+        fun getFileProviderAuthority(context: Context): String? {
+            val packageManager = context.packageManager
+            val providers = packageManager.queryContentProviders(context.packageName, context.applicationInfo.uid, PackageManager.GET_META_DATA)
+            providers?.forEach { providerInfo ->
+                if (FileProvider::class.java.name == providerInfo.name) {
+                    return providerInfo.authority
+                }
+            }
+            return null
         }
     }
 }

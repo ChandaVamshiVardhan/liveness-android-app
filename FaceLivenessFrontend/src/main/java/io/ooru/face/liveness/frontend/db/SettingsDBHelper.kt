@@ -113,9 +113,9 @@ class SettingsDBHelper(context: Context?) :
 
     companion object {
         // Database constants
-        private const val DATABASE_NAME = "SettingsDb"
+        private const val DATABASE_NAME = "FaceLivenessSettingsDb"
         private const val DATABASE_VERSION = 1
-        private const val TABLE_NAME = "Settings"
+        private const val TABLE_NAME = "FaceLivenessSettingsDb"
 
         // Table columns
         private const val COLUMN_PROPERTY = "property"

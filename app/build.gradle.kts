@@ -59,13 +59,11 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
-    implementation("io.ooru.biometrics:faceliveness-frontend:${version}") {
-        isChanging = true
-    }
-    implementation("io.ooru.biometrics:faceliveness-sdk:${version}") {
-        isChanging = true
-    }
-    //implementation(project(":FaceLivenessFrontend"))
+//    implementation("io.ooru.biometrics:faceliveness-frontend:${version}") {
+//        isChanging = true
+//    }
+
+    implementation(project(":FaceLivenessFrontend"))
 
     // Navigation library
     val nav_version = "2.8.9"
@@ -83,4 +81,9 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     implementation("androidx.multidex:multidex:2.0.1")
 
+}
+
+tasks.register("buildAarLibraries") {
+    dependsOn(":FaceLivenessSDK:assembleRelease")
+    dependsOn(":FaceLivenessFrontend:assembleRelease")
 }
