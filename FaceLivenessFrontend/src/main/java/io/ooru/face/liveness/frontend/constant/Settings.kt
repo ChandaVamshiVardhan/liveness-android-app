@@ -102,6 +102,17 @@ enum class Settings(
         maxValue = "60",
         step = "1"
     ),
+    STAGE_INITIAL_WAIT_MILLI_SECONDS(
+        "stageInitialWaitMilliSeconds",
+        "Stage initial wait time (ms)",
+        "2000",
+        SettingType.INT,
+        { viewModel -> viewModel.initalWaitMilliSecondsInStage },
+        { viewModel, value -> viewModel.setInitalWaitMilliSecondsInStage(value.toInt()) },
+        minValue = "1000",
+        maxValue = "10000",
+        step = "100"
+    ),
     API_CALLS_RETRY_COUNT(
         "apiCallsRetryCount",
         "Number of retries to get best score from API calls",

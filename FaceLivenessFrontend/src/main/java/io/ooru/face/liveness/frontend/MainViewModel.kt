@@ -108,6 +108,13 @@ class MainViewModel : ViewModel() {
         smileAlgorithmWaitSeconds = value
     }
 
+    var initalWaitMilliSecondsInStage: Int = 2
+        private set
+
+    fun setInitalWaitMilliSecondsInStage(value: Int) {
+        initalWaitMilliSecondsInStage = value
+    }
+
     var apiCallsRetryCount: Int = 5
         private set
 

@@ -21,12 +21,14 @@ class CombinedSpoofDetectorApiCall(
     private val color: Color?,
     private val spoofDetectionHelper: SpoofDetectionHelper,
     retryCount:Int = 5,
-    private val skipFramesCountBeforeProcessing: Int = 0,
+    private val skipFramesDurationBeforeProcessingMilliSeconds: Int = 0,
     private val showColorInsideOval: Boolean = false,
     private val getDebugImages: Boolean = false,
     private val concurrentAPICalls: Boolean = false
-) : FaceLivenessAPICall<FaceLandmarkerResult>(retryCount=retryCount) {
-    private var currentFrameCount = 0
+) : FaceLivenessAPICall<FaceLandmarkerResult>(
+    retryCount=retryCount,
+    skipsCompleted=false
+) {
 
     override fun process(
         taskResult: FaceLandmarkerResult?,
@@ -38,7 +40,6 @@ class CombinedSpoofDetectorApiCall(
         resultsConsumer: (List<FaceLivenessResult>) -> Unit
     ): Pair<Status, CountDownLatch?> {
         Log.d("CombinedSpoofDetectorApiCall", "Processing detected face")
-        currentFrameCount++
         var colorSuffix = ""
 
         if(color != null) {
@@ -47,31 +48,39 @@ class CombinedSpoofDetectorApiCall(
             val (r,g,b) = color
             colorSuffix = "-Color:${r},${g},${b}"
         }
+        if(startTime != null) {
+            skipsCompleted =
+                (System.currentTimeMillis() - startTime!!) > skipFramesDurationBeforeProcessingMilliSeconds
+            if (skipsCompleted) {
+                imageBytes?.let {
+                    val baseUrl = context?.getString(R.string.base_url)
+                    val latch = spoofDetectionHelper.detectSpoof(baseUrl, it, algorithms, color, getDebugImages) { apiResults ->
+                        val results = apiResults.map {
+                            FaceLivenessAlgorithm.getAlgorithm(it.name)?.let { algorithm ->
+                                val result = FaceLivenessResult("${algorithm.name}${colorSuffix}", algorithm.weightage)
+                                result.threshold = it.threshold
+                                if (it.score > result.score) {
+                                    result.score = it.score
+                                }
 
-        if (currentFrameCount > skipFramesCountBeforeProcessing) {
-            imageBytes?.let {
-                val baseUrl = context?.getString(R.string.base_url)
-                val latch = spoofDetectionHelper.detectSpoof(baseUrl, it, algorithms, color, getDebugImages) { apiResults ->
-                    val results = apiResults.map {
-                        FaceLivenessAlgorithm.getAlgorithm(it.name)?.let { algorithm ->
-                            val result = FaceLivenessResult("${algorithm.name}${colorSuffix}", algorithm.weightage)
-                            result.threshold = it.threshold
-                            if (it.score > result.score) {
-                                result.score = it.score
+                                result.responseJson = it.responseBody
+                                result
                             }
-
-                            result.responseJson = it.responseBody
-                            result
-                        }
-                    }.filterNotNull()
-                    resultsConsumer(results)
+                        }.filterNotNull()
+                        resultsConsumer(results)
+                    }
+                    if(!concurrentAPICalls) {
+                        latch.await()
+                    }
+                    return Pair(Status.IN_PROGRESS, latch)
                 }
-                if(!concurrentAPICalls) {
-                    latch.await()
-                }
-                return Pair(Status.IN_PROGRESS, latch)
             }
+        } else {
+            startTime = System.currentTimeMillis()
         }
+
+
+
         return Pair(Status.IN_PROGRESS, null)
     }
 

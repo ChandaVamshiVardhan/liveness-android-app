@@ -17,6 +17,7 @@ class CombinedSpoofDetectionAnalyzer(
     private val showColorInsideOval: Boolean = false,
     private val getDebugImages: Boolean = false,
     private val apiCallsRetryCount:Int = RETRY_COUNT,
+    private val skipFramesDurationBeforeProcessingMilliSeconds: Int = SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING,
     private val concurrentAPICalls: Boolean = false
 ) : PipelineStage<FaceLandmarkerResult>(
     FaceDetectionType.LANDMARKS_BASED,
@@ -30,7 +31,7 @@ class CombinedSpoofDetectionAnalyzer(
 ) {
     companion object {
         private const val RETRY_COUNT = 5
-        private const val SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING = 1
+        const val SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING = 1
     }
 
     override fun initApiCalls(): List<FaceLivenessAPICall<in FaceLandmarkerResult>> {
@@ -39,8 +40,8 @@ class CombinedSpoofDetectionAnalyzer(
                 CombinedSpoofDetectorApiCall(
                     color = color,
                     spoofDetectionHelper = spoofDetectionHelper,
-                    retryCount = apiCallsRetryCount + SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING,
-                    skipFramesCountBeforeProcessing = SKIP_COUNT_OF_FRAMES_BEFORE_PROCESSING,
+                    retryCount = apiCallsRetryCount,
+                    skipFramesDurationBeforeProcessingMilliSeconds = skipFramesDurationBeforeProcessingMilliSeconds,
                     showColorInsideOval = showColorInsideOval,
                     getDebugImages = getDebugImages,
                     concurrentAPICalls = concurrentAPICalls
@@ -52,7 +53,7 @@ class CombinedSpoofDetectionAnalyzer(
                     color = null,
                     spoofDetectionHelper = spoofDetectionHelper,
                     retryCount = apiCallsRetryCount,
-                    skipFramesCountBeforeProcessing = 0,
+                    skipFramesDurationBeforeProcessingMilliSeconds = skipFramesDurationBeforeProcessingMilliSeconds,
                     getDebugImages = getDebugImages,
                     concurrentAPICalls = concurrentAPICalls
                 )

@@ -219,7 +219,7 @@ abstract class PipelineStage<in T>(val detectionType: FaceDetectionType,
                 currentAPICallIndex++
                 this.status = Status.SUCCESS
             } else if (status == Status.IN_PROGRESS) {
-                if (apiCall.retryCount != -1) {
+                if (apiCall.retryCount != -1 && apiCall.skipsCompleted) {
                     apiCall.currentRetryIndex++
                     if (apiCall.currentRetryIndex >= apiCall.retryCount) {
                         if (errorOnRetryLimit) {

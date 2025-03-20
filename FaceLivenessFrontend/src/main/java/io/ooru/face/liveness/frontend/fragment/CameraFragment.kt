@@ -251,7 +251,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                 showColorInsideOval = viewModel.showColorInsideOval,
                 getDebugImages = viewModel.needsDebugImages,
                 apiCallsRetryCount = viewModel.apiCallsRetryCount,
-                concurrentAPICalls = viewModel.concurrentAPICalls
+                concurrentAPICalls = viewModel.concurrentAPICalls,
+                skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
             ),
             CombinedSpoofDetectionAnalyzer(
                 faceLandmarkerHelper,
@@ -263,7 +264,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                 showColorInsideOval = viewModel.showColorInsideOval,
                 getDebugImages = viewModel.needsDebugImages,
                 apiCallsRetryCount = viewModel.apiCallsRetryCount,
-                concurrentAPICalls = viewModel.concurrentAPICalls
+                concurrentAPICalls = viewModel.concurrentAPICalls,
+                skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
             ),
         ) as List<PipelineStage<in TaskResult>>
 
