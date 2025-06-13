@@ -4,10 +4,7 @@ on:
   push:
     branches: 
       - develop  # adjust if needed
-    paths:
-      - 'FaceLivenessSDK/**'
-      - 'FaceLivenessFrontend/**'
-      - 'app/**'
+  workflow_dispatch:
 
 jobs:
   build:
