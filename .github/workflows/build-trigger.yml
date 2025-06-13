@@ -1,0 +1,55 @@
+name: Android CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Set up JDK
+        uses: actions/setup-java@v2
+        with:
+          java-version: '11'
+
+      - name: Download Dependencies
+        run: ./gradlew dependencies
+
+      - name: Build AAR and APK
+        run: ./gradlew assembleRelease
+      
+      - name: Upload APK
+        uses: actions/upload-artifact@v2
+        with:
+          name: app-release.apk
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload AARs
+        uses: actions/upload-artifact@v2
+        with:
+          name: faceliveness-sdk-release.aar
+          path: FaceLivenessSDK/build/outputs/aar/FaceLivenessSDK-release.aar
+          
+      - name: Upload AARs Frontend
+        uses: actions/upload-artifact@v2
+        with:
+          name: faceliveness-frontend-release.aar
+          path: FaceLivenessFrontend/build/outputs/aar/FaceLivenessFrontend-release.aar
+
+      - name: Publish AARs to Artifactory
+        run: |
+          ./gradlew publish
+        env:
+          ARTIFACTORY_USERNAME: ${{ secrets.ARTIFACTORY_USERNAME }}
+          ARTIFACTORY_PASSWORD: ${{ secrets.ARTIFACTORY_PASSWORD }}
+          ARTIFACTORY_SNAPSHOT_URL: ${{ secrets.ARTIFACTORY_SNAPSHOT_URL }}
+          ARTIFACTORY_RELEASE_URL: ${{ secrets.ARTIFACTORY_RELEASE_URL }}
