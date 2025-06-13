@@ -3,10 +3,10 @@ name: Android CI/CD
 on:
   push:
     branches:
-      - develop
+      - main
   pull_request:
     branches:
-      - develop
+      - main
 
 jobs:
   build:
@@ -14,12 +14,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v2
 
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           java-version: '11'
+          distribution: 'adopt'  # Specify the JDK distribution
 
       - name: Download Dependencies
         run: ./gradlew dependencies
@@ -28,19 +29,19 @@ jobs:
         run: ./gradlew assembleRelease
       
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v2
         with:
           name: app-release.apk
           path: app/build/outputs/apk/release/app-release.apk
 
       - name: Upload AARs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v2
         with:
           name: faceliveness-sdk-release.aar
           path: FaceLivenessSDK/build/outputs/aar/FaceLivenessSDK-release.aar
           
       - name: Upload AARs Frontend
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v2
         with:
           name: faceliveness-frontend-release.aar
           path: FaceLivenessFrontend/build/outputs/aar/FaceLivenessFrontend-release.aar
