@@ -20,7 +20,9 @@ jobs:
         uses: actions/setup-java@v4
         with:
           java-version: '11'
-          distribution: 'adopt'  # Specify the JDK distribution
+          distribution: 'adopt' 
+      - name: Make Gradle Wrapper Executable
+        run: chmod +x ./gradlew # Specify the JDK distribution
 
       - name: Download Dependencies
         run: ./gradlew dependencies
