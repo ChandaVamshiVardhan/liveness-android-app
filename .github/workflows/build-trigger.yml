@@ -20,16 +20,23 @@ jobs:
         uses: actions/setup-java@v4
         with:
           java-version: '17'
-          distribution: 'adopt' 
+          distribution: 'adopt'
+
       - name: Make Gradle Wrapper Executable
-        run: chmod +x ./gradlew # Specify the JDK distribution
+        run: chmod +x ./gradlew
 
       - name: Download Dependencies
         run: ./gradlew dependencies
 
-      - name: Build AAR and APK
-        run: ./gradlew assembleRelease
-      
+      - name: Clean, Build & Publish FaceLivenessSDK
+        run: ./gradlew FaceLivenessSDK:clean FaceLivenessSDK:build FaceLivenessSDK:publish --no-build-cache
+
+      - name: Clean, Build & Publish FaceLivenessFrontend
+        run: ./gradlew FaceLivenessFrontend:clean FaceLivenessFrontend:publish --no-build-cache
+
+      - name: Build APK (optional)
+        run: ./gradlew :app:assembleRelease
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -41,7 +48,7 @@ jobs:
         with:
           name: faceliveness-sdk-release.aar
           path: FaceLivenessSDK/build/outputs/aar/FaceLivenessSDK-release.aar
-          
+
       - name: Upload AARs Frontend
         uses: actions/upload-artifact@v4
         with:
@@ -49,8 +56,7 @@ jobs:
           path: FaceLivenessFrontend/build/outputs/aar/FaceLivenessFrontend-release.aar
 
       - name: Publish AARs to Artifactory
-        run: |
-          ./gradlew publish
+        run: ./gradlew publish
         env:
           ARTIFACTORY_USERNAME: ${{ secrets.ARTIFACTORY_USERNAME }}
           ARTIFACTORY_PASSWORD: ${{ secrets.ARTIFACTORY_PASSWORD }}
