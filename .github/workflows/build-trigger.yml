@@ -2,7 +2,8 @@ name: Build SDK AAR and Frontend APK
 
 on:
   push:
-    branches: [ main, develop ]  # adjust if needed
+    branches: 
+      - develop  # adjust if needed
     paths:
       - 'FaceLivenessSDK/**'
       - 'FaceLivenessFrontend/**'
