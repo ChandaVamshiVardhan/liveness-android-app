@@ -1,12 +1,12 @@
-name: Android CI/CD
+name: Build SDK AAR and Frontend APK
 
 on:
   push:
-    branches:
-      - develop
-  pull_request:
-    branches:
-      - develop
+    branches: [ main, develop ]  # adjust if needed
+    paths:
+      - 'FaceLivenessSDK/**'
+      - 'FaceLivenessFrontend/**'
+      - 'app/**'
 
 jobs:
   build:
@@ -22,43 +22,29 @@ jobs:
           java-version: '17'
           distribution: 'adopt'
 
-      - name: Make Gradle Wrapper Executable
+      - name: Grant Permission to Execute Gradle
         run: chmod +x ./gradlew
 
-      - name: Download Dependencies
-        run: ./gradlew dependencies
+      - name: Clean Project
+        run: ./gradlew clean
 
-      - name: Clean, Build & Publish FaceLivenessSDK
-        run: ./gradlew FaceLivenessSDK:clean FaceLivenessSDK:build FaceLivenessSDK:publish --no-build-cache
+      - name: Build SDK AAR
+        run: ./gradlew :FaceLivenessSDK:assembleRelease
 
-      - name: Clean, Build & Publish FaceLivenessFrontend
-        run: ./gradlew FaceLivenessFrontend:clean FaceLivenessFrontend:publish --no-build-cache
+      - name: Build Frontend APK
+        run: ./gradlew :FaceLivenessFrontend:assembleRelease
 
-      - name: Build APK (optional)
+      - name: Build App APK
         run: ./gradlew :app:assembleRelease
+
+      - name: Upload AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: face-liveness-sdk-aar
+          path: FaceLivenessSDK/build/outputs/aar/*.aar
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-release.apk
-          path: app/build/outputs/apk/release/app-release.apk
-
-      - name: Upload AARs
-        uses: actions/upload-artifact@v4
-        with:
-          name: faceliveness-sdk-release.aar
-          path: FaceLivenessSDK/build/outputs/aar/FaceLivenessSDK-release.aar
-
-      - name: Upload AARs Frontend
-        uses: actions/upload-artifact@v4
-        with:
-          name: faceliveness-frontend-release.aar
-          path: FaceLivenessFrontend/build/outputs/aar/FaceLivenessFrontend-release.aar
-
-      - name: Publish AARs to Artifactory
-        run: ./gradlew publish
-        env:
-          ARTIFACTORY_USERNAME: ${{ secrets.ARTIFACTORY_USERNAME }}
-          ARTIFACTORY_PASSWORD: ${{ secrets.ARTIFACTORY_PASSWORD }}
-          ARTIFACTORY_SNAPSHOT_URL: ${{ secrets.ARTIFACTORY_SNAPSHOT_URL }}
-          ARTIFACTORY_RELEASE_URL: ${{ secrets.ARTIFACTORY_RELEASE_URL }}
+          name: face-liveness-frontend-apk
+          path: FaceLivenessFrontend/build/outputs/apk/release/*.apk
