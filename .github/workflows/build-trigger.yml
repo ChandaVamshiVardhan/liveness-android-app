@@ -1,4 +1,4 @@
-name: Build and Publish AARs
+name: Build and Publish AARs 
 
 on:
   push:
