@@ -1,13 +1,13 @@
-name: Build SDK AAR and Frontend APK
+name: Build and Publish AARs
 
 on:
   push:
-    branches: 
-      - develop  # adjust if needed
+    branches:
+      - develop
   workflow_dispatch:
 
 jobs:
-  build:
+  build-and-publish:
     runs-on: ubuntu-latest
 
     steps:
@@ -20,35 +20,33 @@ jobs:
           java-version: '17'
           distribution: 'adopt'
 
-      - name: Grant Permission to Execute Gradle
+      - name: Grant Permission to Gradle
         run: chmod +x ./gradlew
 
       - name: Clean Project
         run: ./gradlew clean
 
       - name: Build SDK AAR
-        run: ./gradlew :FaceLivenessSDK:assembleRelease
+        run: ./gradlew FaceLivenessSDK:clean FaceLivenessSDK:build --no-build-cache
 
-      - name: Build Frontend APK
-        run: ./gradlew :FaceLivenessFrontend:assembleRelease
+      - name: Build Frontend AAR
+        run: ./gradlew FaceLivenessFrontend:clean FaceLivenessFrontend:build --no-build-cache
 
       - name: Build App APK
         run: ./gradlew :app:assembleRelease
 
-      - name: Upload AAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: face-liveness-sdk-aar
-          path: FaceLivenessSDK/build/outputs/aar/*.aar
+      - name: Publish SDK AAR to Nexus
+        run: |
+          ./gradlew FaceLivenessSDK:publish \
+            -PartifactoryUsername=${{ secrets.ARTIFACTORY_USERNAME }} \
+            -PartifactoryPassword=${{ secrets.ARTIFACTORY_PASSWORD }} \
+            -PartifactoryReleaseUrl=${{ secrets.ARTIFACTORY_RELEASE_URL }} \
+            -PartifactorySnapshotUrl=${{ secrets.ARTIFACTORY_SNAPSHOT_URL }}
 
-      - name: Upload Frontend APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: face-liveness-frontend-apk
-          path: FaceLivenessFrontend/build/outputs/apk/release/*.apk
-
-      - name: Upload App APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: face-liveness-app-apk
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Publish Frontend AAR to Nexus
+        run: |
+          ./gradlew FaceLivenessFrontend:publish \
+            -PartifactoryUsername=${{ secrets.ARTIFACTORY_USERNAME }} \
+            -PartifactoryPassword=${{ secrets.ARTIFACTORY_PASSWORD }} \
+            -PartifactoryReleaseUrl=${{ secrets.ARTIFACTORY_RELEASE_URL }} \
+            -PartifactorySnapshotUrl=${{ secrets.ARTIFACTORY_SNAPSHOT_URL }}
