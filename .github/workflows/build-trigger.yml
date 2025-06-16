@@ -41,8 +41,14 @@ jobs:
           name: face-liveness-sdk-aar
           path: FaceLivenessSDK/build/outputs/aar/*.aar
 
-      - name: Upload APK
+      - name: Upload Frontend APK
         uses: actions/upload-artifact@v4
         with:
           name: face-liveness-frontend-apk
           path: FaceLivenessFrontend/build/outputs/apk/release/*.apk
+
+      - name: Upload App APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: face-liveness-app-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
