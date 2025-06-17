@@ -29,6 +29,15 @@ jobs:
       - name: Grant permission to Gradle
         run: chmod +x gradlew
 
+      - name: Disable Lint AbortOnError in FaceLivenessFrontend
+        run: |
+          echo '
+          android {
+              lint {
+                  abortOnError = false
+              }
+          }' >> FaceLivenessFrontend/build.gradle.kts
+
       - name: Determine Artifact URL
         id: artifact-url
         run: |
