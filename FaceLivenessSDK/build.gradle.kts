@@ -66,6 +66,10 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.11.0")
 
     implementation("com.opencsv:opencsv:4.1")
+    // Apache POI for Excel handling
+    implementation("org.apache.poi:poi:5.2.3")
+    implementation("org.apache.poi:poi-ooxml:5.2.3")
+
 
 }
 
