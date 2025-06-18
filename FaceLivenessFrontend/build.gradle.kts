@@ -85,6 +85,9 @@ dependencies {
 
     // MediaPipe Library
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
+
+    // OkHttp for WebSocket
+    implementation("com.squareup.okhttp3:okhttp:4.11.0")
 }
 
 // Access properties from project-level
