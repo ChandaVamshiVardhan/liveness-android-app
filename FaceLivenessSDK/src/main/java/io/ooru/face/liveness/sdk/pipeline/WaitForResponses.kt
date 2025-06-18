@@ -19,7 +19,8 @@ class WaitForResponses(
     faceLandmarkerHelper: FaceLandmarkerHelper,
     faceDetectorHelper: FaceDetectorHelper,
     multipleFaceDetectedCallback: (() -> Unit)?,
-    onErrorCallback : ((errorCode: Int, error: String) -> Unit)?
+    onErrorCallback : ((errorCode: Int, error: String) -> Unit)?,
+    private val webSocketCollector: WebSocketDataCollector? = null
 ) : PipelineStage<FaceDetectorResult>(
     FaceDetectionType.NONE,
     faceLandmarkerHelper,
@@ -38,10 +39,15 @@ class WaitForResponses(
                 drawFinalisingState(canvas, "Relax and wait, finishing...")
                 Log.d("WaitForResponses", "Waiting for all responses")
 
-                if (allLatches.isNotEmpty() && !allLatchesCompleted) {
+                if ((allLatches.isNotEmpty() || webSocketCollector != null) && !allLatchesCompleted) {
                     if (waitingThread == null) {
                         waitingThread = Thread {
+                            // Wait for all pipeline stage latches
                             allLatches.forEach { it.await() }
+                            
+                            // Wait for WebSocket session completion if available
+                            webSocketCollector?.getSessionCompletionLatch()?.await()
+                            
                             allLatchesCompleted = true
                         }
                         waitingThread?.start()
