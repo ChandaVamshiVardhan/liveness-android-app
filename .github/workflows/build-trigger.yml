@@ -71,3 +71,11 @@ jobs:
         with:
           name: face-liveness-app-apk
           path: app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Trigger Full App Build (Claim169 Verifier)
+        if: github.event_name != 'repository_dispatch'
+        run: |
+          curl -X POST https://api.github.com/repos/${{ github.repository_owner }}/claim169-verifier-android-app/dispatches \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${{ secrets.PERSONAL_ACCESS_TOKEN }}" \
+            -d '{"event_type":"build-main"}'
