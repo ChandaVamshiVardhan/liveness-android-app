@@ -13,6 +13,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
 import android.util.Log
+import android.util.Range
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
@@ -32,6 +33,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
+import android.util.Size
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.Navigation
 import io.ooru.face.liveness.sdk.helper.FaceDetectorHelper
@@ -48,6 +50,7 @@ import io.ooru.face.liveness.sdk.pipeline.FaceLivenessResult
 import io.ooru.face.liveness.sdk.pipeline.PipelineStage
 import io.ooru.face.liveness.sdk.pipeline.SmileAnalyzer
 import io.ooru.face.liveness.sdk.pipeline.WaitForResponses
+import io.ooru.face.liveness.sdk.pipeline.WebSocketDataCollector
 import io.ooru.face.liveness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveness.frontend.MainViewModel
 import io.ooru.face.liveness.frontend.OverlayView
@@ -78,7 +81,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
     private lateinit var faceDetectorHelper: FaceDetectorHelper
     private lateinit var faceLivenessPipeline: FaceLivenessPipeline
     private lateinit var overlayView: OverlayView
-
+    private lateinit var webSocketCollector: WebSocketDataCollector
 
     private val viewModel: MainViewModel by activityViewModels()
 
@@ -136,6 +139,11 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
         _fragmentCameraBinding = null
         super.onDestroyView()
 
+        // Cleanup WebSocket
+        if (::webSocketCollector.isInitialized) {
+            webSocketCollector.cleanup()
+        }
+
         // Shut down our background executor
         backgroundExecutor.shutdown()
         backgroundExecutor.awaitTermination(
@@ -174,6 +182,12 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
 
         // Initialize faceLivenessPipeline and overlayView
         overlayView = fragmentCameraBinding.overlay
+
+        // Initialize WebSocket collector
+        webSocketCollector = WebSocketDataCollector(requireContext())
+        webSocketCollector.startDataCollection {
+            Log.d(TAG, "WebSocket session completed")
+        }
 
         // Initialize our background executor
         backgroundExecutor = Executors.newSingleThreadExecutor()
@@ -292,7 +306,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                 faceLandmarkerHelper,
                 faceDetectorHelper,
                 ::handleMultipleFacesDetected,
-                ::handleErrorOccurred
+                ::handleErrorOccurred,
+                webSocketCollector
             ) as PipelineStage<in TaskResult>
         )
 
@@ -618,24 +633,54 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
         val cameraSelector =
             CameraSelector.Builder().requireLensFacing(cameraFacing).build()
 
-        // Preview. Only using the 4:3 ratio because this is the closest to our models
-        preview = Preview.Builder().setTargetAspectRatio(AspectRatio.RATIO_4_3)
+        // Preview with highest available resolution
+        preview = Preview.Builder()
             .setTargetRotation(fragmentCameraBinding.viewFinder.display.rotation)
+
             .build()
 
-        // ImageAnalysis. Using RGBA 8888 to match how our models work
-        imageAnalyzer =
-            ImageAnalysis.Builder().setTargetAspectRatio(AspectRatio.RATIO_4_3)
-                .setTargetRotation(fragmentCameraBinding.viewFinder.display.rotation)
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-                .build()
-                // The analyzer can then be assigned to the instance
-                .also {
-                    it.setAnalyzer(backgroundExecutor) { image ->
-                        detectFace(image)
-                    }
+        // ImageAnalysis with highest quality settings
+        imageAnalyzer = ImageAnalysis.Builder()
+            .setTargetRotation(fragmentCameraBinding.viewFinder.display.rotation)
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+            .build()
+            .also {
+                it.setAnalyzer(backgroundExecutor) { image ->
+                    detectFace(image)
                 }
+            }
+
+        // Camera quality settings
+        val cameraControl = camera?.cameraControl
+        if(cameraControl != null) {
+            val camera2CameraControl = Camera2CameraControl.from(cameraControl)
+            val captureRequestOptions = CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(
+                    CaptureRequest.CONTROL_AF_MODE,
+                    CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
+                )
+                .setCaptureRequestOption(
+                    CaptureRequest.CONTROL_AE_MODE,
+                    CaptureRequest.CONTROL_AE_MODE_ON_AUTO_FLASH
+                )
+                .setCaptureRequestOption(
+                    CaptureRequest.CONTROL_AWB_MODE,
+                    CaptureRequest.CONTROL_AWB_MODE_AUTO
+                )
+                .setCaptureRequestOption(
+                    CaptureRequest.EDGE_MODE,
+                    CaptureRequest.EDGE_MODE_HIGH_QUALITY
+                )
+                .setCaptureRequestOption(
+                    CaptureRequest.NOISE_REDUCTION_MODE,
+                    CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY
+                )
+
+                .build()
+            camera2CameraControl.setCaptureRequestOptions(captureRequestOptions)
+        }
+
 
         // Must unbind the use-cases before rebinding them
         cameraProvider.unbindAll()
@@ -646,20 +691,6 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
             camera = cameraProvider.bindToLifecycle(
                 this, cameraSelector, preview, imageAnalyzer
             )
-
-            // Enable auto-focus
-            val cameraControl = camera?.cameraControl
-            if(cameraControl != null) {
-                val camera2CameraControl = Camera2CameraControl.from(cameraControl)
-                val captureRequestOptions = CaptureRequestOptions.Builder()
-                    .setCaptureRequestOption(
-                        CaptureRequest.CONTROL_AF_MODE,
-                        CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
-                    )
-                    .build()
-                camera2CameraControl.setCaptureRequestOptions(captureRequestOptions)
-            }
-
 
             // Attach the viewfinder's surface provider to preview use case
             preview?.setSurfaceProvider(fragmentCameraBinding.viewFinder.surfaceProvider)
@@ -683,6 +714,13 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                 imageProxy.close()
                 return
             }
+
+            // Get image bytes for WebSocket
+            val imageBytes = overlayView.faceImageBytesWithMaxScore
+            imageBytes?.let {
+                webSocketCollector.processFrame(it)
+            }
+
             if (!faceLivenessPipeline.feed(imageProxy, cameraFacing)) {
                 // Done with the pipeline
                 faceLivenessPipeline.setEnded()
