@@ -220,7 +220,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
     }
 
-    private fun handleFacePosition(canvas: Canvas):Boolean {
+    fun handleFacePosition(canvas: Canvas):Boolean {
         // Calculate scaled image dimensions
         val scaledImageWidth = imageWidth * scaleFactor
         val scaledImageHeight = imageHeight * scaleFactor
@@ -628,7 +628,7 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
 
     private fun convertBitmapToBytes(bitmap: Bitmap): ByteArray {
         val byteArrayOutputStream = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, byteArrayOutputStream)
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, byteArrayOutputStream)
         return byteArrayOutputStream.toByteArray()
     }
 
