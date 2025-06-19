@@ -634,13 +634,13 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
             CameraSelector.Builder().requireLensFacing(cameraFacing).build()
 
         // Preview with highest available resolution
-        preview = Preview.Builder()
+        preview = Preview.Builder().setTargetAspectRatio(AspectRatio.RATIO_4_3)
             .setTargetRotation(fragmentCameraBinding.viewFinder.display.rotation)
 
             .build()
 
         // ImageAnalysis with highest quality settings
-        imageAnalyzer = ImageAnalysis.Builder()
+        imageAnalyzer = ImageAnalysis.Builder().setTargetAspectRatio(AspectRatio.RATIO_4_3)
             .setTargetRotation(fragmentCameraBinding.viewFinder.display.rotation)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
