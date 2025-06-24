@@ -41,8 +41,8 @@ jobs:
 
       - name: Build All
         run: |
-          ./gradlew :FaceLivenessSDK:assembleRelease
-          ./gradlew :FaceLivenessFrontend:assembleRelease
+          ./gradlew :FaceLivenessSDK:clean :FaceLivenessSDK:build :FaceLivenessSDK:publish --no-build-cache
+          ./gradlew :FaceLivenessFrontend:clean :FaceLivenessFrontend:build :FaceLivenessFrontend:publish --no-build-cache
           ./gradlew :app:assembleRelease
 
       - name: Push SDK AAR to Nexus
