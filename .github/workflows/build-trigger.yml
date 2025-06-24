@@ -1,4 +1,4 @@
-name: Build & Publish Android Artifacts 
+name: Build & Publish Android Artifacts
 
 on:
   push:
@@ -45,26 +45,32 @@ jobs:
           ./gradlew :FaceLivenessFrontend:assembleRelease
           ./gradlew :app:assembleRelease
 
-      - name: Publish SDK AAR to Artifactory
+      - name: Push SDK AAR to Nexus
         run: |
-          curl -u "${{ secrets.ARTIFACTORY_USERNAME }}:${{ secrets.ARTIFACTORY_PASSWORD }}" \
+          curl -u "arpithajk:Arpitha@123" \
           -T FaceLivenessSDK/build/outputs/aar/FaceLivenessSDK-release.aar \
-          "${{ secrets.ARTIFACTORY_RELEASE_URL }}com/ooru/faceliveness/FaceLivenessSDK/${{ env.VERSION }}/FaceLivenessSDK-${{ env.VERSION }}.aar"
+          "http://biometrics.credissuer.com:8081/repository/oorusdk-release/com/ooru/faceliveness/FaceLivenessSDK/${{ env.VERSION }}/FaceLivenessSDK-${{ env.VERSION }}.aar"
 
-      - name: Publish Frontend AAR to Artifactory
+      - name: Push Frontend AAR to Nexus
         run: |
-          curl -u "${{ secrets.ARTIFACTORY_USERNAME }}:${{ secrets.ARTIFACTORY_PASSWORD }}" \
+          curl -u "arpithajk:Arpitha@123" \
           -T FaceLivenessFrontend/build/outputs/aar/FaceLivenessFrontend-release.aar \
-          "${{ secrets.ARTIFACTORY_RELEASE_URL }}com/ooru/faceliveness/FaceLivenessFrontend/${{ env.VERSION }}/FaceLivenessFrontend-${{ env.VERSION }}.aar"
+          "http://biometrics.credissuer.com:8081/repository/oorusdk-release/com/ooru/faceliveness/FaceLivenessFrontend/${{ env.VERSION }}/FaceLivenessFrontend-${{ env.VERSION }}.aar"
 
-      - name: Publish APK to Artifactory
+      - name: Push APK to Nexus
         run: |
-          curl -u "${{ secrets.ARTIFACTORY_USERNAME }}:${{ secrets.ARTIFACTORY_PASSWORD }}" \
+          curl -u "arpithajk:Arpitha@123" \
           -T app/build/outputs/apk/release/app-release-unsigned.apk \
-          "${{ secrets.ARTIFACTORY_RELEASE_URL }}com/ooru/faceliveness/app/${{ env.VERSION }}/app-${{ env.VERSION }}.apk"
+          "http://biometrics.credissuer.com:8081/repository/oorusdk-release/com/ooru/faceliveness/app/${{ env.VERSION }}/app-${{ env.VERSION }}.apk"
 
-      - name: 📎 Upload APK to GitHub Artifacts
-        uses: actions/upload-artifact@v3
-        with:
-          name: app-release-${{ env.VERSION }}
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+  trigger-other-repo:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Workflow in Another Repo
+        run: |
+          curl -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${{ secrets.REPO_TRIGGER_TOKEN }}" \
+            https://api.github.com/repos/ooru-digital/ooru-claim169-verifier-android-app/actions/workflows/build.yml/dispatches \
+            -d '{"ref":"main"}'
