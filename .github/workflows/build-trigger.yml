@@ -1,9 +1,12 @@
-name: Build & Publish Android Artifacts
+name: Build & Publish Android Artifacts (Snapshot)
 
 on:
   push:
     branches: [main, develop]
   workflow_dispatch:
+
+env:
+  ARTIFACTORY_SNAPSHOT_URL: http://biometrics.credissuer.com:8081/repository/oorusdk-snapshot/
 
 jobs:
   build:
@@ -19,19 +22,13 @@ jobs:
           distribution: 'temurin'
           java-version: 17
 
-      - name: Set Dynamic Version
-        id: version
+      - name: Read version from version.txt
         run: |
-          TAG=$(git describe --tags --abbrev=0 || true)
-          if [ -n "$TAG" ]; then
-            VERSION="$TAG"
-          else
-            BRANCH=$(echo "${GITHUB_REF#refs/heads/}" | sed 's/\//-/g')
-            DATE=$(date +'%Y%m%d%H%M')
-            VERSION="${BRANCH}-${DATE}"
-          fi
+          VERSION=$(cat version.txt | tr -d '[:space:]')
           echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "Artifact Version: $VERSION"
+          echo "Using version: $VERSION"
+          echo "" >> gradle.properties
+          echo "VERSION_NAME=$VERSION" >> gradle.properties
 
       - name: Make Gradle Executable
         run: chmod +x ./gradlew
@@ -39,33 +36,38 @@ jobs:
       - name: Clean
         run: ./gradlew clean
 
-      - name: Build All
+      - name: Build All Artifacts
         run: |
-          ./gradlew :FaceLivenessSDK:clean :FaceLivenessSDK:build :FaceLivenessSDK:publish --no-build-cache
-          ./gradlew :FaceLivenessFrontend:clean :FaceLivenessFrontend:build :FaceLivenessFrontend:publish --no-build-cache
-          ./gradlew :app:assembleRelease
+          ./gradlew :FaceLivenessSDK:clean :FaceLivenessSDK:build :FaceLivenessSDK:publish --no-build-cache \
+            -PARTIFACTORY_USERNAME="${{ secrets.ARTIFACTORY_USERNAME }}" \
+            -PARTIFACTORY_PASSWORD="${{ secrets.ARTIFACTORY_PASSWORD }}"
+          ./gradlew :FaceLivenessFrontend:clean :FaceLivenessFrontend:build :FaceLivenessFrontend:publish --no-build-cache \
+            -PARTIFACTORY_USERNAME="${{ secrets.ARTIFACTORY_USERNAME }}" \
+            -PARTIFACTORY_PASSWORD="${{ secrets.ARTIFACTORY_PASSWORD }}"
+          ./gradlew :app:assembleDebug
 
-      - name: Push SDK AAR to Nexus
+      - name: Push SDK AAR to Snapshot Repo
         run: |
-          curl -u "arpithajk:Arpitha@123" \
+          curl -u "${{ secrets.ARTIFACTORY_USERNAME }}:${{ secrets.ARTIFACTORY_PASSWORD }}" \
           -T FaceLivenessSDK/build/outputs/aar/FaceLivenessSDK-release.aar \
-          "http://biometrics.credissuer.com:8081/repository/oorusdk-release/com/ooru/faceliveness/FaceLivenessSDK/${{ env.VERSION }}/FaceLivenessSDK-${{ env.VERSION }}.aar"
+          "$ARTIFACTORY_SNAPSHOT_URL/com/ooru/faceliveness/FaceLivenessSDK/${{ env.VERSION }}/FaceLivenessSDK-${{ env.VERSION }}.aar"
 
-      - name: Push Frontend AAR to Nexus
+      - name: Push Frontend AAR to Snapshot Repo
         run: |
-          curl -u "arpithajk:Arpitha@123" \
+          curl -u "${{ secrets.ARTIFACTORY_USERNAME }}:${{ secrets.ARTIFACTORY_PASSWORD }}" \
           -T FaceLivenessFrontend/build/outputs/aar/FaceLivenessFrontend-release.aar \
-          "http://biometrics.credissuer.com:8081/repository/oorusdk-release/com/ooru/faceliveness/FaceLivenessFrontend/${{ env.VERSION }}/FaceLivenessFrontend-${{ env.VERSION }}.aar"
+          "$ARTIFACTORY_SNAPSHOT_URL/com/ooru/faceliveness/FaceLivenessFrontend/${{ env.VERSION }}/FaceLivenessFrontend-${{ env.VERSION }}.aar"
 
-      - name: Push APK to Nexus
+      - name: Push Debug APK to Snapshot Repo (as raw file)
         run: |
-          curl -u "arpithajk:Arpitha@123" \
-          -T app/build/outputs/apk/release/app-release-unsigned.apk \
-          "http://biometrics.credissuer.com:8081/repository/oorusdk-release/com/ooru/faceliveness/app/${{ env.VERSION }}/app-${{ env.VERSION }}.apk"
+          curl -u "${{ secrets.ARTIFACTORY_USERNAME }}:${{ secrets.ARTIFACTORY_PASSWORD }}" \
+          -T app/build/outputs/apk/debug/app-debug.apk \
+          "$ARTIFACTORY_SNAPSHOT_URL/com/ooru/faceliveness/app/${{ env.VERSION }}/app-${{ env.VERSION }}.apk"
 
   trigger-other-repo:
     needs: build
     runs-on: ubuntu-latest
+
     steps:
       - name: Trigger Workflow in Another Repo
         run: |
