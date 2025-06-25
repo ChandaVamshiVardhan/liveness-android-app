@@ -75,4 +75,4 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${{ secrets.REPO_TRIGGER_TOKEN }}" \
             https://api.github.com/repos/ooru-digital/ooru-claim169-verifier-android-app/actions/workflows/build.yml/dispatches \
-            -d '{"ref":"main"}'
+            -d '{"ref":"arpitha-test"}'
