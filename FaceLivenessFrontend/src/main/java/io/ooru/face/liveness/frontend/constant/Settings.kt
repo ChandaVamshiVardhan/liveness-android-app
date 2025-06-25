@@ -40,7 +40,7 @@ enum class Settings(
     DESIRED_FPS(
         "desiredFPS",
         "Desired FPS",
-        "20",
+        "10",
         SettingType.INT,
         { viewModel -> viewModel.desiredFPS },
         { viewModel, value -> viewModel.setDesiredFPS(value.toInt()) },
@@ -94,7 +94,7 @@ enum class Settings(
     SMILE_ALGORITHM_WAIT_SECONDS(
         "smileAlgorithmWaitSeconds",
         "Smile algorithm wait time (s)",
-        "3",
+        "5",
         SettingType.INT,
         { viewModel -> viewModel.smileAlgorithmWaitSeconds },
         { viewModel, value -> viewModel.setSmileAlgorithmWaitSeconds(value.toInt()) },
@@ -116,7 +116,7 @@ enum class Settings(
     API_CALLS_RETRY_COUNT(
         "apiCallsRetryCount",
         "Number of retries to get best score from API calls",
-        "3",
+        "5",
         SettingType.INT,
         { viewModel -> viewModel.apiCallsRetryCount },
         { viewModel, value -> viewModel.setApiCallsRetryCount(value.toInt()) },

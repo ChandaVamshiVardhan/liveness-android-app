@@ -13,6 +13,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class WebSocketDataCollector(
     private val context: Context
@@ -21,6 +22,8 @@ class WebSocketDataCollector(
     private val wsBaseUrl = "ws://biosdk.credissuer.com:8001"
     private val client = OkHttpClient.Builder()
         .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
         .build()
     
     private var webSocket: WebSocket? = null
@@ -32,6 +35,11 @@ class WebSocketDataCollector(
     private val emptyBody = "".toRequestBody("application/json".toMediaTypeOrNull())
     private val backgroundExecutor = Executors.newSingleThreadExecutor()
     private val sessionCompletionLatch = CountDownLatch(1)
+    
+    // Add timeout and cleanup controls
+    private val webSocketTimeoutMs = 45000L // 45 seconds max timeout
+    private var sessionStartTime = 0L
+    private val isCleanedUp = AtomicBoolean(false)
 
     fun getSessionCompletionLatch(): CountDownLatch {
         return sessionCompletionLatch
@@ -44,22 +52,53 @@ class WebSocketDataCollector(
         }
 
         Log.d("WebSocketDataCollector", "Starting data collection...")
-        backgroundExecutor.execute {
-            // Start Session - Step 1
-            if (!startSession()) {
-                Log.e("WebSocketDataCollector", "Failed to start session")
-                onComplete()
-                return@execute
-            }
+        sessionStartTime = System.currentTimeMillis()
+        
+        backgroundExecutor.execute outerExecute@{
+            try {
+                // Start Session - Step 1
+                if (!startSession()) {
+                    Log.e("WebSocketDataCollector", "Failed to start session")
+                    onComplete()
+                    forceCompleteSession()
+                    return@outerExecute
+                }
 
-            sessionEndTime = System.currentTimeMillis() + sessionDurationMs
-            isSessionActive = true
-            Log.d("WebSocketDataCollector", "Session started, will end at: ${java.util.Date(sessionEndTime)}")
+                sessionEndTime = System.currentTimeMillis() + sessionDurationMs
+                isSessionActive = true
+                Log.d("WebSocketDataCollector", "Session started, will end at: ${java.util.Date(sessionEndTime)}")
+                
+                // Add a single safety timeout without Thread.sleep to avoid InterruptedException
+                backgroundExecutor.execute timeoutExecute@{
+                    val timeoutCheckInterval = 1000L // Check every second
+                    var elapsedTime = 0L
+                    
+                    while (isSessionActive && !isCleanedUp.get() && elapsedTime < webSocketTimeoutMs) {
+                        try {
+                            Thread.sleep(timeoutCheckInterval)
+                            elapsedTime += timeoutCheckInterval
+                        } catch (e: InterruptedException) {
+                            Log.d("WebSocketDataCollector", "Timeout checker interrupted - exiting gracefully")
+                            Thread.currentThread().interrupt()
+                            return@timeoutExecute
+                        }
+                    }
+                    
+                    if (isSessionActive && !isCleanedUp.get()) {
+                        Log.w("WebSocketDataCollector", "⚠️ WEBSOCKET TIMEOUT - Force completing session after ${elapsedTime}ms")
+                        forceCompleteSession()
+                    }
+                }
+                
+            } catch (e: Exception) {
+                Log.e("WebSocketDataCollector", "Error in startDataCollection", e)
+                forceCompleteSession()
+            }
         }
     }
 
     fun processFrame(imageBytes: ByteArray) {
-        if (!isSessionActive) {
+        if (!isSessionActive || isCleanedUp.get()) {
             return
         }
 
@@ -82,62 +121,79 @@ class WebSocketDataCollector(
     }
 
     private fun startSession(): Boolean {
-        try {
+        return try {
             Log.d("WebSocketDataCollector", "Starting session with server...")
             val request = Request.Builder()
                 .url("$baseUrl/start-session")
                 .post(emptyBody)
                 .build()
 
-            val response = client.newCall(request).execute()
-            if (!response.isSuccessful) {
-                Log.e("WebSocketDataCollector", "Failed to start session")
-                return false
-            }
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.e("WebSocketDataCollector", "Failed to start session: ${response.code}")
+                    return false
+                }
 
-            sessionId = JSONObject(response.body?.string()).getString("session_id")
-            Log.d("WebSocketDataCollector", "[SESSION] Started with ID: $sessionId")
-            
-            // Initialize WebSocket - Step 2
-            initializeWebSocket(sessionId!!)
-            return true
+                response.body?.string()?.let { responseBody ->
+                    sessionId = JSONObject(responseBody).getString("session_id")
+                    Log.d("WebSocketDataCollector", "[SESSION] Started with ID: $sessionId")
+                    
+                    // Initialize WebSocket - Step 2
+                    initializeWebSocket(sessionId!!)
+                    return true
+                } ?: run {
+                    Log.e("WebSocketDataCollector", "Empty response body from start-session")
+                    return false
+                }
+            }
         } catch (e: Exception) {
             Log.e("WebSocketDataCollector", "Error starting session", e)
-            return false
+            false
         }
     }
 
     private fun initializeWebSocket(sessionId: String) {
-        Log.d("WebSocketDataCollector", "[STEP 2] Connecting to WebSocket...")
-        val wsEndpoint = "$wsBaseUrl/ws/process/$sessionId"
-        
-        val request = Request.Builder()
-            .url(wsEndpoint)
-            .build()
+        try {
+            Log.d("WebSocketDataCollector", "[STEP 2] Connecting to WebSocket...")
+            val wsEndpoint = "$wsBaseUrl/ws/process/$sessionId"
+            
+            val request = Request.Builder()
+                .url(wsEndpoint)
+                .build()
 
-        webSocket = client.newWebSocket(request, object : WebSocketListener() {
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                try {
-                    val result = JSONObject(text)
-                    Log.d("WebSocketDataCollector", "Received: Liveness: ${result.optDouble("liveness_score")}% | " +
-                            "Blink: ${result.optBoolean("blink_detected")} | FPS: ${result.optDouble("current_fps")}")
-                } catch (e: Exception) {
-                    Log.e("WebSocketDataCollector", "Error parsing response", e)
+            webSocket = client.newWebSocket(request, object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    try {
+                        val result = JSONObject(text)
+                        Log.d("WebSocketDataCollector", "Received: Liveness: ${result.optDouble("liveness_score")}% | " +
+                                "Blink: ${result.optBoolean("blink_detected")} | FPS: ${result.optDouble("current_fps")}")
+                    } catch (e: Exception) {
+                        Log.e("WebSocketDataCollector", "Error parsing response", e)
+                    }
                 }
-            }
 
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                Log.e("WebSocketDataCollector", "WebSocket failure: ${t.message}")
-                isSessionActive = false
-                // Don't try to send more messages after failure
-                webSocket.close(1000, "Connection failed")
-            }
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    Log.e("WebSocketDataCollector", "WebSocket failure: ${t.message}")
+                    isSessionActive = false
+                    // Don't try to send more messages after failure
+                    try {
+                        webSocket.close(1000, "Connection failed")
+                    } catch (e: Exception) {
+                        Log.e("WebSocketDataCollector", "Error closing WebSocket after failure", e)
+                    }
+                    // Force complete session on WebSocket failure
+                    forceCompleteSession()
+                }
 
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                Log.d("WebSocketDataCollector", "WebSocket closed: $code - $reason")
-                isSessionActive = false
-            }
-        })
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    Log.d("WebSocketDataCollector", "WebSocket closed: $code - $reason")
+                    isSessionActive = false
+                }
+            })
+        } catch (e: Exception) {
+            Log.e("WebSocketDataCollector", "Error initializing WebSocket", e)
+            forceCompleteSession()
+        }
     }
 
     private fun checkSavedFiles() {
@@ -159,7 +215,7 @@ class WebSocketDataCollector(
     }
 
     private fun handleSessionEnd() {
-        if (!isSessionActive) {
+        if (!isSessionActive || isCleanedUp.get()) {
             return
         }
         
@@ -170,147 +226,159 @@ class WebSocketDataCollector(
             webSocket?.close(1000, "Session complete")
             webSocket = null
         
-            // Step 5: Get Excel Results and Frames
+            // Step 5: Get Excel Results and Frames with reduced timeout for faster completion
             backgroundExecutor.execute {
                 try {
-                    // First get Excel results
-                    fetchAndSaveExcel()
+                    // Reduced timeout for faster completion after liveness detection
+                    val dataCollectionStartTime = System.currentTimeMillis()
+                    val maxDataCollectionTime = 10000L // Reduced from 30s to 10s for faster completion
                     
-                    // Then download frames zip
-                    downloadFramesZip()
+                    Log.d("WebSocketDataCollector", "⏱️ Starting data collection with ${maxDataCollectionTime}ms timeout")
                     
-                    // Finally stop the session
-                    stopSession()
+                    // First get Excel results with reduced retries and faster timeout
+                    fetchAndSaveExcel(maxRetries = 3, maxWaitTime = 5000L) // Much faster: 3 retries, 5s max
                     
-                    // Check saved files
-                    checkSavedFiles()
+                    // Skip frames download for faster completion (optional data)
+                    val elapsedTime = System.currentTimeMillis() - dataCollectionStartTime
+                    if (elapsedTime < 3000L) { // Only if very fast (less than 3 seconds)
+                        Log.d("WebSocketDataCollector", "⚡ Fast completion - attempting frames download")
+                        downloadFramesZip(timeout = 2000L) // 2-second timeout for frames
+                    } else {
+                        Log.d("WebSocketDataCollector", "⏩ Skipping frames download for faster completion (elapsed: ${elapsedTime}ms)")
+                    }
+                    
+                    // Finally stop the session (reduced timeout)
+                    stopSession(timeout = 1000L) // 1-second timeout for session stop
+                    
+                    val totalTime = System.currentTimeMillis() - dataCollectionStartTime
+                    Log.d("WebSocketDataCollector", "✅ Data collection completed in ${totalTime}ms")
+                    
                 } catch (e: Exception) {
                     Log.e("WebSocketDataCollector", "Error in data collection", e)
                 } finally {
-                    // Signal session completion
-                    sessionCompletionLatch.countDown()
+                    // Always signal session completion
+                    forceCompleteSession()
                 }
             }
         } catch (e: Exception) {
             Log.e("WebSocketDataCollector", "Error in handleSessionEnd", e)
-            // Still try to fetch results even if WebSocket close fails
-            backgroundExecutor.execute {
-                try {
-                    // First get Excel results
-                    fetchAndSaveExcel()
-                    
-                    // Then download frames zip
-                    downloadFramesZip()
-                    
-                    // Finally stop the session
-                    stopSession()
-                    
-                    // Check saved files
-                    checkSavedFiles()
-                } catch (e: Exception) {
-                    Log.e("WebSocketDataCollector", "Error in data collection", e)
-                } finally {
-                    // Signal session completion even on error
-                    sessionCompletionLatch.countDown()
-                }
-            }
+            // Force complete session even on error
+            forceCompleteSession()
         }
     }
 
-    private fun fetchAndSaveExcel() {
+    private fun fetchAndSaveExcel(maxRetries: Int = 3, maxWaitTime: Long = 5000L) {
         var retryCount = 0
-        val maxRetries = 30
+        val startTime = System.currentTimeMillis()
         
-        while (retryCount < maxRetries) {
+        while (retryCount < maxRetries && !isCleanedUp.get()) {
+            // Check total time spent
+            val elapsedTime = System.currentTimeMillis() - startTime
+            if (elapsedTime >= maxWaitTime) {
+                Log.w("WebSocketDataCollector", "⏰ Excel fetch timeout after ${elapsedTime}ms - giving up for faster completion")
+                return
+            }
+            
             try {
-                Log.d("WebSocketDataCollector", "[STEP 5] Polling for results... Attempt ${retryCount + 1}")
+                Log.d("WebSocketDataCollector", "[STEP 5] Fast polling for results... Attempt ${retryCount + 1}/$maxRetries")
                 val request = Request.Builder()
                     .url("$baseUrl/session/$sessionId/results")
                     .build()
                 
-                val response = client.newCall(request).execute()
-                if (response.isSuccessful) {
-                    // Save Excel file
-                    val dirPath = File(context.getExternalFilesDir(null), "face_liveness/data")
-                    Log.d("WebSocketDataCollector", "Creating directory at: ${dirPath.absolutePath}")
-                    val dirCreated = dirPath.mkdirs()
-                    Log.d("WebSocketDataCollector", "Directory created: $dirCreated")
-                    
-                    val file = File(dirPath, "results_${System.currentTimeMillis()}.xlsx")
-                    Log.d("WebSocketDataCollector", "Saving Excel file to: ${file.absolutePath}")
-                    FileOutputStream(file).use { fos ->
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        // Save Excel file (optional - for debugging only)
+                        val dirPath = File(context.getExternalFilesDir(null), "face_liveness/data")
+                        dirPath.mkdirs()
+                        
+                        val file = File(dirPath, "results_${System.currentTimeMillis()}.xlsx")
+                        
                         response.body?.bytes()?.let { bytes ->
-                            fos.write(bytes)
-                            Log.d("WebSocketDataCollector", "Excel file saved successfully, size: ${bytes.size} bytes")
+                            FileOutputStream(file).use { fos ->
+                                fos.write(bytes)
+                                Log.d("WebSocketDataCollector", "✅ Excel file saved: ${bytes.size} bytes")
+                            }
                         }
+                        return
+                    } else {
+                        Log.d("WebSocketDataCollector", "Results not ready yet: ${response.code}")
                     }
-                    
-                    Log.d("WebSocketDataCollector", "[SAVED] Excel file: ${file.absolutePath}")
-                    Log.d("WebSocketDataCollector", "File exists: ${file.exists()}, File size: ${file.length()} bytes")
-                    return
-                } else {
-                    Log.e("WebSocketDataCollector", "Failed to fetch results: ${response.code}")
                 }
             } catch (e: Exception) {
-                Log.e("WebSocketDataCollector", "Error fetching results", e)
+                Log.d("WebSocketDataCollector", "Excel fetch attempt failed: ${e.message}")
             }
             
             retryCount++
-            Thread.sleep(2000)
+            if (retryCount < maxRetries && !isCleanedUp.get()) {
+                Thread.sleep(500) // Much faster: 500ms instead of 1000ms
+            }
         }
-        throw IOException("Failed to fetch Excel results after $maxRetries attempts")
+        
+        Log.d("WebSocketDataCollector", "⏩ Excel fetch completed (${retryCount} attempts)")
     }
 
-    private fun downloadFramesZip() {
+    private fun downloadFramesZip(timeout: Long = 2000L) {
         try {
-            Log.d("WebSocketDataCollector", "[STEP 5.1] Downloading frames zip...")
+            Log.d("WebSocketDataCollector", "[STEP 5.1] Fast frames download (${timeout}ms timeout)...")
+            
+            // Use a faster client for frames download
+            val fastClient = OkHttpClient.Builder()
+                .readTimeout(timeout, TimeUnit.MILLISECONDS)
+                .connectTimeout(1000, TimeUnit.MILLISECONDS)
+                .writeTimeout(1000, TimeUnit.MILLISECONDS)
+                .build()
+            
             val request = Request.Builder()
                 .url("$baseUrl/session/$sessionId/frames")
                 .build()
             
-            val response = client.newCall(request).execute()
-            if (response.isSuccessful) {
-                // Save zip file
-                val dirPath = File(context.getExternalFilesDir(null), "face_liveness/data")
-                Log.d("WebSocketDataCollector", "Creating directory for zip at: ${dirPath.absolutePath}")
-                val dirCreated = dirPath.mkdirs()
-                Log.d("WebSocketDataCollector", "Directory created for zip: $dirCreated")
-                
-                val file = File(dirPath, "frames_${System.currentTimeMillis()}.zip")
-                Log.d("WebSocketDataCollector", "Saving zip file to: ${file.absolutePath}")
-                FileOutputStream(file).use { fos ->
+            fastClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val dirPath = File(context.getExternalFilesDir(null), "face_liveness/data")
+                    dirPath.mkdirs()
+                    
+                    val file = File(dirPath, "frames_${System.currentTimeMillis()}.zip")
+                    
                     response.body?.bytes()?.let { bytes ->
-                        fos.write(bytes)
-                        Log.d("WebSocketDataCollector", "Zip file saved successfully, size: ${bytes.size} bytes")
+                        FileOutputStream(file).use { fos ->
+                            fos.write(bytes)
+                            Log.d("WebSocketDataCollector", "✅ Frames zip saved: ${bytes.size} bytes")
+                        }
                     }
+                } else {
+                    Log.d("WebSocketDataCollector", "Frames not available: ${response.code}")
                 }
-                
-                Log.d("WebSocketDataCollector", "[SAVED] Frames zip file: ${file.absolutePath}")
-                Log.d("WebSocketDataCollector", "File exists: ${file.exists()}, File size: ${file.length()} bytes")
-            } else {
-                Log.e("WebSocketDataCollector", "Failed to download frames zip: ${response.code}")
             }
         } catch (e: Exception) {
-            Log.e("WebSocketDataCollector", "Error downloading frames zip", e)
+            Log.d("WebSocketDataCollector", "⏩ Frames download skipped: ${e.message}")
         }
     }
 
-    private fun stopSession() {
+    private fun stopSession(timeout: Long = 1000L) {
         try {
-            Log.d("WebSocketDataCollector", "[STEP 6] Stopping session...")
+            Log.d("WebSocketDataCollector", "[STEP 6] Fast session stop (${timeout}ms timeout)...")
+            
+            // Use a faster client for session stop
+            val fastClient = OkHttpClient.Builder()
+                .readTimeout(timeout, TimeUnit.MILLISECONDS)
+                .connectTimeout(timeout, TimeUnit.MILLISECONDS)
+                .writeTimeout(timeout, TimeUnit.MILLISECONDS)
+                .build()
+            
             val request = Request.Builder()
                 .url("$baseUrl/stop-session/$sessionId")
                 .post(emptyBody)
                 .build()
 
-            val response = client.newCall(request).execute()
-            if (response.isSuccessful) {
-                Log.d("WebSocketDataCollector", "Session stopped successfully")
-            } else {
-                Log.e("WebSocketDataCollector", "Failed to stop session: ${response.code}")
+            fastClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    Log.d("WebSocketDataCollector", "✅ Session stopped successfully")
+                } else {
+                    Log.d("WebSocketDataCollector", "Session stop response: ${response.code}")
+                }
             }
         } catch (e: Exception) {
-            Log.e("WebSocketDataCollector", "Error stopping session", e)
+            Log.d("WebSocketDataCollector", "Session stop completed with: ${e.message}")
         } finally {
             sessionId = null
             webSocket = null
@@ -318,14 +386,53 @@ class WebSocketDataCollector(
         }
     }
 
+    private fun forceCompleteSession() {
+        if (isCleanedUp.compareAndSet(false, true)) {
+            try {
+                Log.d("WebSocketDataCollector", "🔄 Force completing session...")
+                isSessionActive = false
+                
+                // Close WebSocket if still open
+                webSocket?.let { ws ->
+                    try {
+                        ws.close(1000, "Force complete")
+                    } catch (e: Exception) {
+                        Log.e("WebSocketDataCollector", "Error closing WebSocket during force complete", e)
+                    }
+                }
+                webSocket = null
+                
+                // Signal completion
+                if (sessionCompletionLatch.count > 0) {
+                    sessionCompletionLatch.countDown()
+                    Log.d("WebSocketDataCollector", "✅ Session completion latch signaled")
+                }
+            } catch (e: Exception) {
+                Log.e("WebSocketDataCollector", "Error in forceCompleteSession", e)
+            }
+        }
+    }
+
     fun cleanup() {
-        backgroundExecutor.shutdown()
+        Log.d("WebSocketDataCollector", "🧹 Cleaning up WebSocketDataCollector...")
+        
+        // Force complete session if still active
+        forceCompleteSession()
+        
+        // Shutdown executor
         try {
+            backgroundExecutor.shutdown()
             if (!backgroundExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
+                Log.w("WebSocketDataCollector", "Executor did not terminate within 5 seconds, forcing shutdown")
                 backgroundExecutor.shutdownNow()
             }
+            Log.d("WebSocketDataCollector", "✅ Executor shutdown complete")
         } catch (e: InterruptedException) {
+            Log.w("WebSocketDataCollector", "Interrupted during executor shutdown", e)
             backgroundExecutor.shutdownNow()
+            Thread.currentThread().interrupt()
+        } catch (e: Exception) {
+            Log.e("WebSocketDataCollector", "Error during cleanup", e)
         }
     }
 }

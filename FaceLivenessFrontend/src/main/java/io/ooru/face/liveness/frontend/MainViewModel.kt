@@ -108,7 +108,7 @@ class MainViewModel : ViewModel() {
         smileAlgorithmWaitSeconds = value
     }
 
-    var initalWaitMilliSecondsInStage: Int = 2
+    var initalWaitMilliSecondsInStage: Int = 2000
         private set
 
     fun setInitalWaitMilliSecondsInStage(value: Int) {
@@ -120,6 +120,14 @@ class MainViewModel : ViewModel() {
 
     fun setApiCallsRetryCount(value: Int) {
         apiCallsRetryCount = value
+    }
+
+    // Offline mode property to control liveness pipeline behavior
+    var isOfflineMode: Boolean = false
+        private set
+
+    fun setOfflineMode(value: Boolean) {
+        isOfflineMode = value
     }
 
     fun setDelegate(delegate: Int) {

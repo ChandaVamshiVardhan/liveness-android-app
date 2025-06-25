@@ -3,6 +3,7 @@ package io.ooru.face.liveness.frontend
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
@@ -28,27 +29,173 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_settings)
+        
+        Log.d("FaceLivenessSettings", "═══════════════════════════════════════")
+        Log.d("FaceLivenessSettings", "🔧 FACE LIVENESS SETTINGS ACTIVITY STARTED")
+        Log.d("FaceLivenessSettings", "═══════════════════════════════════════")
+        
+        try {
+            setContentView(R.layout.activity_face_liveness_settings)
+            Log.d("FaceLivenessSettings", "✅ Layout set successfully")
+        } catch (e: Exception) {
+            Log.e("FaceLivenessSettings", "❌ Failed to set content view", e)
+            finish()
+            return
+        }
 
-        title = "Settings"
+        title = "Face Liveness Settings"
+        Log.d("FaceLivenessSettings", "Activity title set to: Face Liveness Settings")
 
-        dbHelper = SettingsDBHelper(this)
+        try {
+            dbHelper = SettingsDBHelper(this)
+            Log.d("FaceLivenessSettings", "✅ SettingsDBHelper initialized successfully")
+        } catch (e: Exception) {
+            Log.e("FaceLivenessSettings", "❌ Failed to initialize SettingsDBHelper", e)
+            finish()
+            return
+        }
 
-        recyclerView = findViewById(R.id.settingsRecyclerView)
-        recyclerView?.setLayoutManager(LinearLayoutManager(this))
+        try {
+            recyclerView = findViewById(R.id.settingsRecyclerView)
+            if (recyclerView == null) {
+                Log.e("FaceLivenessSettings", "❌ RecyclerView not found in layout! ID: R.id.settingsRecyclerView")
+                // Try to find all views in the layout for debugging
+                val rootView = findViewById<View>(android.R.id.content)
+                Log.e("FaceLivenessSettings", "Root view: $rootView")
+                finish()
+                return
+            }
+            recyclerView?.layoutManager = LinearLayoutManager(this)
+            Log.d("FaceLivenessSettings", "✅ RecyclerView configured successfully")
+        } catch (e: Exception) {
+            Log.e("FaceLivenessSettings", "❌ Failed to initialize RecyclerView", e)
+            finish()
+            return
+        }
 
         if (supportActionBar != null) {
             supportActionBar!!.setDisplayHomeAsUpEnabled(true)
+            Log.d("FaceLivenessSettings", "✅ Back button enabled in action bar")
+        } else {
+            Log.w("FaceLivenessSettings", "⚠️ supportActionBar is null - this might indicate a theme issue")
         }
 
         loadSettings()
+        Log.d("FaceLivenessSettings", "Settings loading completed")
     }
 
     private fun loadSettings() {
-        val settings = dbHelper!!.allSettings
-        settings.sortedWith(SettingsOrderComparator())
-        val adapter = SettingsAdapter(settings)
-        recyclerView!!.adapter = adapter
+        Log.d("FaceLivenessSettings", "🔄 Starting to load settings...")
+        
+        val dbHelperInstance = dbHelper
+        val recyclerViewInstance = recyclerView
+        
+        if (dbHelperInstance == null) {
+            Log.e("FaceLivenessSettings", "❌ dbHelper is null! Creating fallback settings")
+            createFallbackSettings()
+            return
+        }
+        
+        if (recyclerViewInstance == null) {
+            Log.e("FaceLivenessSettings", "❌ recyclerView is null! Cannot display settings")
+            finish()
+            return
+        }
+        
+        Log.d("FaceLivenessSettings", "✅ Both dbHelper and recyclerView are initialized")
+        
+        try {
+            Log.d("FaceLivenessSettings", "📊 Retrieving settings from database...")
+            val settings = dbHelperInstance.allSettings
+            Log.d("FaceLivenessSettings", "✅ Retrieved ${settings.size} settings from database:")
+            
+            if (settings.isEmpty()) {
+                Log.w("FaceLivenessSettings", "⚠️ No settings found in database! Creating fallback settings")
+                createFallbackSettings()
+                return
+            }
+            
+            settings.forEach { setting ->
+                Log.d("FaceLivenessSettings", "  📝 ${setting.property}: ${setting.value}")
+            }
+            
+            Log.d("FaceLivenessSettings", "🔧 Sorting settings...")
+            val sortedSettings = settings.sortedWith(SettingsOrderComparator())
+            Log.d("FaceLivenessSettings", "✅ Settings sorted successfully")
+            
+            Log.d("FaceLivenessSettings", "🎨 Creating adapter with ${sortedSettings.size} settings...")
+            val adapter = SettingsAdapter(sortedSettings)
+            
+            Log.d("FaceLivenessSettings", "🔗 Setting adapter to RecyclerView...")
+            recyclerViewInstance.adapter = adapter
+            Log.d("FaceLivenessSettings", "✅ Adapter set successfully! Settings page should now be functional")
+            
+        } catch (e: Exception) {
+            Log.e("FaceLivenessSettings", "❌ Critical error loading settings", e)
+            e.printStackTrace()
+            
+            // Try fallback settings instead of closing
+            Log.d("FaceLivenessSettings", "🔄 Attempting fallback settings...")
+            createFallbackSettings()
+        }
+    }
+    
+    private fun createFallbackSettings() {
+        Log.d("FaceLivenessSettings", "🆘 Creating fallback settings for user")
+        
+        val recyclerViewInstance = recyclerView
+        if (recyclerViewInstance == null) {
+            Log.e("FaceLivenessSettings", "❌ Cannot create fallback - recyclerView is null")
+            // Show error message and close
+            runOnUiThread {
+                android.widget.Toast.makeText(
+                    this, 
+                    "Settings interface failed to initialize. Please restart the app.", 
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+                finish()
+            }
+            return
+        }
+        
+        try {
+            // Create minimal fallback settings from the Settings enum
+            val fallbackSettings = mutableListOf<Setting>()
+            
+            // Add a few essential settings manually
+            fallbackSettings.add(Setting("desiredFPS", "10"))
+            fallbackSettings.add(Setting("saveResults", "true"))
+            fallbackSettings.add(Setting("testingMode", "false"))
+            fallbackSettings.add(Setting("overallThreshold", "0.75"))
+            fallbackSettings.add(Setting("exportImages", "false"))
+            
+            Log.d("FaceLivenessSettings", "✅ Created ${fallbackSettings.size} fallback settings")
+            
+            val adapter = SettingsAdapter(fallbackSettings)
+            recyclerViewInstance.adapter = adapter
+            
+            Log.d("FaceLivenessSettings", "✅ Fallback settings loaded successfully")
+            
+            // Show warning to user
+            runOnUiThread {
+                android.widget.Toast.makeText(
+                    this, 
+                    "Settings loaded in fallback mode. Some settings may not persist.", 
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+            
+        } catch (e: Exception) {
+            Log.e("FaceLivenessSettings", "❌ Even fallback settings failed", e)
+            runOnUiThread {
+                android.widget.Toast.makeText(
+                    this, 
+                    "Settings system failed completely. Please restart the app.", 
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+                finish()
+            }
+        }
     }
 
     internal inner class SettingsAdapter(private val settings: List<Setting>) :
@@ -86,7 +233,7 @@ class SettingsActivity : AppCompatActivity() {
                         valueSpinner.visibility = View.GONE
                         valueSwitch.isChecked = setting.value.toBoolean()
                         valueSwitch.setOnCheckedChangeListener { _, isChecked ->
-                            dbHelper!!.saveSetting(setting.property, isChecked.toString())
+                            dbHelper?.saveSetting(setting.property, isChecked.toString())
                         }
                     }
                     SettingType.INT -> {
@@ -110,7 +257,7 @@ class SettingsActivity : AppCompatActivity() {
 
                         valueNumberPicker.setOnValueChangedListener { _, _, newVal ->
                             val newValue = minValue + (newVal * step)
-                            dbHelper!!.saveSetting(setting.property, newValue.toString())
+                            dbHelper?.saveSetting(setting.property, newValue.toString())
                         }
                     }
                     SettingType.DOUBLE -> {
@@ -139,7 +286,7 @@ class SettingsActivity : AppCompatActivity() {
 
                         valueNumberPicker.setOnValueChangedListener { _, _, newVal ->
                             val newValue = minValue + (newVal * step)
-                            dbHelper!!.saveSetting(setting.property, newValue.toString())
+                            dbHelper?.saveSetting(setting.property, newValue.toString())
                         }
                     }
                     SettingType.OPTIONS -> {
@@ -154,7 +301,7 @@ class SettingsActivity : AppCompatActivity() {
                         valueSpinner.setSelection(options.indexOf(setting.value))
                         valueSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                             override fun onItemSelected(parent: AdapterView<*>, view: View, position: Int, id: Long) {
-                                dbHelper!!.saveSetting(setting.property, options[position])
+                                dbHelper?.saveSetting(setting.property, options[position])
                             }
                             override fun onNothingSelected(parent: AdapterView<*>) {}
                         }
@@ -167,7 +314,7 @@ class SettingsActivity : AppCompatActivity() {
                         valueEditText.setText(setting.value)
                         valueEditText.addTextChangedListener(object : TextWatcher {
                             override fun afterTextChanged(s: Editable) {
-                                dbHelper!!.saveSetting(setting.property, s.toString())
+                                dbHelper?.saveSetting(setting.property, s.toString())
                             }
                             override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
                             override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {}

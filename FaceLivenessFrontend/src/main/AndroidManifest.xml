@@ -19,6 +19,6 @@
         </activity>
         <activity
             android:name="io.ooru.face.liveness.frontend.SettingsActivity"
-            android:theme="@style/Theme.BioChqFaceLiveness.NoActionBar" />
+            android:theme="@style/Theme.BioChqFaceLiveness" />
     </application>
 </manifest>

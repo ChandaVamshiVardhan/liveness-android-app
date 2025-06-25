@@ -16,6 +16,7 @@ import android.util.Log
 import android.util.Range
 import android.view.LayoutInflater
 import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
@@ -55,6 +56,7 @@ import io.ooru.face.liveness.sdk.pipeline.constants.FaceResult
 import io.ooru.face.liveness.frontend.MainViewModel
 import io.ooru.face.liveness.frontend.OverlayView
 import io.ooru.face.liveness.frontend.db.FaceLivenessResultDatabaseHelper
+import io.ooru.face.liveness.frontend.db.AuthenticationTransactionDatabaseHelper
 import io.ooru.face.liveness.sdk.pipeline.alg.Color
 import org.json.JSONObject
 import java.io.File
@@ -65,6 +67,11 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import android.location.Location
+import android.location.LocationManager
+import android.Manifest
+import android.content.pm.PackageManager
+import io.ooru.face.liveness.frontend.BioChqFaceLivenessMainActivity
 
 class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
     FaceDetectorHelper.DetectorListener {
@@ -95,6 +102,9 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
     private lateinit var backgroundExecutor: ExecutorService
 
     private var lastProcessedTime = 0L
+
+    private lateinit var locationManager: LocationManager
+    private var currentLocation: Location? = null
 
     override fun onResume() {
         super.onResume()
@@ -154,8 +164,9 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
         val toolbar = activity?.findViewById<Toolbar>(R.id.toolbar)
         toolbar?.visibility = View.VISIBLE
 
-        val bannerView = activity?.findViewById<View>(R.id.banner_view)
-        bannerView?.visibility = View.VISIBLE
+        // Banner view removed to fix integration issues
+        // val bannerView = activity?.findViewById<View>(R.id.banner_view)
+        // bannerView?.visibility = View.VISIBLE
     }
 
     override fun onCreateView(
@@ -170,8 +181,9 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
         val toolbar = activity?.findViewById<Toolbar>(R.id.toolbar)
         toolbar?.visibility = View.GONE
 
-        val bannerView = activity?.findViewById<View>(R.id.banner_view)
-        bannerView?.visibility = View.GONE
+        // Banner view removed to fix integration issues
+        // val bannerView = activity?.findViewById<View>(R.id.banner_view)
+        // bannerView?.visibility = View.GONE
 
         return fragmentCameraBinding.root
     }
@@ -191,6 +203,10 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
 
         // Initialize our background executor
         backgroundExecutor = Executors.newSingleThreadExecutor()
+
+        // Check if we're in offline mode from the viewModel (set by BioChqFaceLivenessMainActivity)
+        val isOfflineMode = viewModel.isOfflineMode
+        Log.d(TAG, "Offline mode from viewModel: $isOfflineMode")
 
         // Observe camera facing direction
         viewModel.cameraFacing.observe(viewLifecycleOwner) { facing ->
@@ -225,7 +241,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                 faceLandmarkerHelperListener = this
             )
 
-            faceLivenessPipeline = createFaceLivenessPipeline()
+            faceLivenessPipeline = createFaceLivenessPipeline(isOfflineMode)
 
             overlayView.faceLandmarkerHelper = faceLandmarkerHelper
             overlayView.faceDetectorHelper = faceDetectorHelper
@@ -238,7 +254,8 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
 
     }
 
-    private fun createFaceLivenessPipeline(): FaceLivenessPipeline {
+    private fun createFaceLivenessPipeline(isOfflineMode: Boolean = false): FaceLivenessPipeline {
+        Log.d(TAG, "Creating face liveness pipeline with offline mode: $isOfflineMode")
         var initialStages = listOf(
             FaceDetector(
                 faceLandmarkerHelper,
@@ -248,46 +265,63 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
             )
         ) as List<PipelineStage<in TaskResult>>
 
-        var middleStages1 = mutableListOf(
-            SmileAnalyzer(
-                faceLandmarkerHelper,
-                faceDetectorHelper,
-                ::handleFaceNotDetected,
-                ::handleMultipleFacesDetected,
-                ::handleErrorOccurred,
-                retryCount = viewModel.smileAlgorithmWaitSeconds * viewModel.desiredFPS
-            ),
-            CombinedSpoofDetectionAnalyzer(
-                faceLandmarkerHelper,
-                faceDetectorHelper,
-                ::handleFaceNotDetected,
-                ::handleMultipleFacesDetected,
-                ::handleErrorOccurred,
-                showColorInsideOval = viewModel.showColorInsideOval,
-                getDebugImages = viewModel.needsDebugImages,
-                apiCallsRetryCount = viewModel.apiCallsRetryCount,
-                concurrentAPICalls = viewModel.concurrentAPICalls,
-                skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
-            ),
-        ) as List<PipelineStage<in TaskResult>>
-
-        val middleStages2 = Color.values().map { color ->
+        val middleShufflableStages = if (isOfflineMode) {
+            Log.d(TAG, "Offline mode: Using simplified pipeline without color spoof detection")
+            // In offline mode, only use basic smile analyzer - skip color-based spoof detection
+            listOf(
+                SmileAnalyzer(
+                    faceLandmarkerHelper,
+                    faceDetectorHelper,
+                    ::handleFaceNotDetected,
+                    ::handleMultipleFacesDetected,
+                    ::handleErrorOccurred,
+                    retryCount = viewModel.smileAlgorithmWaitSeconds * viewModel.desiredFPS
+                )
+            ) as List<PipelineStage<in TaskResult>>
+        } else {
+            Log.d(TAG, "Online mode: Using full pipeline with color spoof detection")
+            // In online mode, use full pipeline with color spoof detection
+            var middleStages1 = mutableListOf(
+                SmileAnalyzer(
+                    faceLandmarkerHelper,
+                    faceDetectorHelper,
+                    ::handleFaceNotDetected,
+                    ::handleMultipleFacesDetected,
+                    ::handleErrorOccurred,
+                    retryCount = viewModel.smileAlgorithmWaitSeconds * viewModel.desiredFPS
+                ),
                 CombinedSpoofDetectionAnalyzer(
                     faceLandmarkerHelper,
                     faceDetectorHelper,
                     ::handleFaceNotDetected,
                     ::handleMultipleFacesDetected,
                     ::handleErrorOccurred,
-                    color = color,
                     showColorInsideOval = viewModel.showColorInsideOval,
                     getDebugImages = viewModel.needsDebugImages,
                     apiCallsRetryCount = viewModel.apiCallsRetryCount,
                     concurrentAPICalls = viewModel.concurrentAPICalls,
                     skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
-                )
-            } as List<PipelineStage<in TaskResult>>
+                ),
+            ) as List<PipelineStage<in TaskResult>>
 
-        val middleShufflableStages = middleStages1 + middleStages2
+            val middleStages2 = Color.values().map { color ->
+                    CombinedSpoofDetectionAnalyzer(
+                        faceLandmarkerHelper,
+                        faceDetectorHelper,
+                        ::handleFaceNotDetected,
+                        ::handleMultipleFacesDetected,
+                        ::handleErrorOccurred,
+                        color = color,
+                        showColorInsideOval = viewModel.showColorInsideOval,
+                        getDebugImages = viewModel.needsDebugImages,
+                        apiCallsRetryCount = viewModel.apiCallsRetryCount,
+                        concurrentAPICalls = viewModel.concurrentAPICalls,
+                        skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
+                    )
+                } as List<PipelineStage<in TaskResult>>
+
+            middleStages1 + middleStages2
+        }
 
         var finishingStages = mutableListOf<PipelineStage<in TaskResult>>()
         if(viewModel.enableFaceBlendAnalysis) {
@@ -327,7 +361,11 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
     }
 
     private fun handleFaceLivessResult(result: FaceLivenessResult) {
-        //Show a toast for the facelivenessresult
+        // Get offline mode status
+        val isOfflineMode = activity?.intent?.getBooleanExtra("offline_mode", false) ?: false
+        Log.d(TAG, "Handling face liveness result in ${if (isOfflineMode) "offline" else "online"} mode: ${result.faceResult}")
+        
+        // Show a toast for the face liveness result in testing mode
         if(viewModel.testingMode) {
             activity?.runOnUiThread {
                 Toast.makeText(
@@ -337,42 +375,64 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                 ).show()
             }
         }
+        
         val transactionId = UUID.randomUUID().toString()
         var imageFilePath: String? = null
-        context?. let {
+        context?.let {
             imageFilePath = saveDetectedImage(it, transactionId)
         }
+        
         Thread {
             var latch: CountDownLatch? = null
-            //If viewModel.saveResults is true, save all the FaceLivenessResults of all stages in FaceLivenessPipeline to a sqlite table
-            if (viewModel.saveResults) {
-                // Check for testing mode
-                val allResults = mutableListOf<FaceLivenessResult>()
-                allResults.addAll(faceLivenessPipeline.stages.flatMap { it -> it.results })
-                faceLivenessPipeline.finalResult?.let {
-                    if (viewModel.testingMode && context != null) {
-                        // Show PASS/FAIL dialog
-                        latch = showPassFailDialog(it)
-                    }
-                    allResults.add(it)
-                }
+            val allResults = mutableListOf<FaceLivenessResult>()
 
-
-                //Wait in background thread for the user to select PASS/FAIL
-                latch?.let {
-                    it.await()
+            // Always save results regardless of viewModel.saveResults flag
+            allResults.addAll(faceLivenessPipeline.stages.flatMap { it -> it.results })
+            faceLivenessPipeline.finalResult?.let {
+                if (viewModel.testingMode && context != null) {
+                    // Show PASS/FAIL dialog
+                    latch = showPassFailDialog(it)
                 }
-                //Save allResults to a sqlite table
-                context?.let {
-                    saveToTable(it, allResults, transactionId, imageFilePath)
-                }
-
+                allResults.add(it)
             }
+
+            // Wait in background thread for the user to select PASS/FAIL
+            latch?.let {
+                it.await()
+            }
+
+            // Save to both databases
+            context?.let { ctx ->
+                // Save to face liveness database
+                saveToTable(ctx, allResults, transactionId, imageFilePath)
+
+                // Save to authentication transaction database
+                val dbHelper = AuthenticationTransactionDatabaseHelper.getInstance(ctx)
+                val timestamp = System.currentTimeMillis()
+
+                try {
+                    val rowId = dbHelper.insertAuthenticationTransaction(
+                        transactionId = transactionId,
+                        claimJson = null,
+                        applicationInfoJson = null,
+                        relyingPartyId = activity?.intent?.getStringExtra("relayingPartyName") ?: "Unknown",
+                        authModes = "FACE_LIVENESS",
+                        onlineOffline = if (isOfflineMode) "OFFLINE" else "ONLINE",
+                        livenessAlgorithms = allResults.joinToString(",") { it.algorithmName },
+                        timestamp = timestamp,
+                        latitude = currentLocation?.latitude,
+                        longitude = currentLocation?.longitude,
+                        altitude = currentLocation?.altitude,
+                        verificationStatus = if (result.faceResult == FaceResult.GENUINE) "SUCCESS" else "FAILURE"
+                    )
+                    Log.d("AuthDB", "Inserted liveness result with rowId: $rowId")
+                } catch (e: Exception) {
+                    Log.e("AuthDB", "Error inserting liveness result", e)
+                }
+            }
+
             finishActivityWithResult(result.faceResult, imageFilePath)
         }.start()
-
-
-
     }
 
     private fun showPassFailDialog(faceLivenessResult: FaceLivenessResult): CountDownLatch {
@@ -402,44 +462,135 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
     }
 
     fun finishActivityWithResult(result: FaceResult, imageFilePath: String?) {
-        //Finish the activity with the result
-        val resultIntent = Intent()
+        // Get offline mode status
+        val isOfflineMode = activity?.intent?.getBooleanExtra("offline_mode", false) ?: false
+        Log.d(TAG, "Finishing activity with result: $result, offline mode: $isOfflineMode")
+        
+        try {
+            // Finish the activity with the result
+            val resultIntent = Intent()
 
-        if(result == FaceResult.GENUINE) {
-            resultIntent.putExtra("face_liveness_result", "Genuine")
-            val imageFile = File(imageFilePath)
+            if(result == FaceResult.GENUINE) {
+                resultIntent.putExtra("face_liveness_result", "Genuine")
+                
+                // Handle probe image creation for offline mode
+                if (isOfflineMode && imageFilePath != null) {
+                    val imageFile = File(imageFilePath)
+                    if (imageFile.exists()) {
+                        try {
+                            // Save directly as probe.jpg for offline verification in the internal files directory
+                            // This matches the location where MainActivity expects to find it
+                            val probeFile = File(requireContext().filesDir, "probe.jpg")
+                            if (probeFile.exists()) {
+                                probeFile.delete()
+                            }
+                            
+                            // Copy the captured image to probe.jpg
+                            imageFile.copyTo(probeFile)
+                            Log.d(TAG, "Probe image saved for offline mode: ${probeFile.path}")
+                            
+                            // Also create a URI for external access if needed
+                            val externalProbeFile = File(
+                                requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES),
+                                "probe.jpg"
+                            )
+                            if (externalProbeFile.exists()) {
+                                externalProbeFile.delete()
+                            }
+                            imageFile.copyTo(externalProbeFile)
+                            
+                            val probeUri = FileProvider.getUriForFile(
+                                requireContext(),
+                                "${requireContext().packageName}.provider",
+                                externalProbeFile
+                            )
+                            
+                            resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, probeUri)
+                            resultIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                            
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error saving probe image for offline mode", e)
+                            // Continue without setting the URI if there's an error
+                        }
+                    } else {
+                        Log.w(TAG, "Image file does not exist: $imageFilePath")
+                    }
+                } else {
+                    // For online mode, create a photo.jpg file (legacy behavior)
+                    if (imageFilePath != null) {
+                        val imageFile = File(imageFilePath)
+                        if (imageFile.exists()) {
+                            try {
+                                val photoFile = File(
+                                    requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES),
+                                    "photo.jpg"
+                                )
+                                if (photoFile.exists()) {
+                                    photoFile.delete()
+                                }
+                                
+                                imageFile.copyTo(photoFile)
+                                
+                                val photoUri = FileProvider.getUriForFile(
+                                    requireContext(),
+                                    "${requireContext().packageName}.provider",
+                                    photoFile
+                                )
+                                
+                                resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                                resultIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Error saving photo image", e)
+                            }
+                        }
+                    }
+                }
+                
+                resultIntent.putExtra("offline_mode", isOfflineMode)
+                try {
+                    getContext()?.grantUriPermission(
+                        "io.ooru.oorubiometricsdk",
+                        resultIntent.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                } catch (e: Exception) {
+                    Log.w(TAG, "Error granting URI permission", e)
+                    // Continue without granting permission if there's an error
+                }
 
-            val photoFile = File(
-                requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES),
-                "photo.jpg"
-            )
-            if (photoFile.exists()) {
-                photoFile.delete()
+            } else {
+                resultIntent.putExtra("face_liveness_result", "Fake")
+                resultIntent.putExtra("offline_mode", isOfflineMode)
             }
 
-            imageFile.copyTo(photoFile)
-
-            val photoUri = FileProvider.getUriForFile(
-                requireContext(),
-                "${requireContext().packageName}.provider",
-                photoFile
-            )
-
-            resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
-            resultIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            getContext()?.grantUriPermission(
-                "io.ooru.oorubiometricsdk",
-                photoUri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            );
-
-        } else {
-            resultIntent.putExtra("face_liveness_result", "Fake")
+            // Safely set result and finish activity
+            activity?.let { act ->
+                Log.d(TAG, "Setting result and finishing activity")
+                if (act is BioChqFaceLivenessMainActivity) {
+                    act.safeSetResult(Activity.RESULT_OK, resultIntent)
+                } else {
+                    act.setResult(Activity.RESULT_OK, resultIntent)
+                }
+                act.finish()
+            } ?: run {
+                Log.e(TAG, "Activity is null, cannot set result")
+            }
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error in finishActivityWithResult", e)
+            // Try to finish with a basic result in case of error
+            try {
+                activity?.let { act ->
+                    val errorIntent = Intent()
+                    errorIntent.putExtra("face_liveness_result", "Error")
+                    errorIntent.putExtra("error_message", e.message)
+                    act.setResult(Activity.RESULT_OK, errorIntent)
+                    act.finish()
+                }
+            } catch (e2: Exception) {
+                Log.e(TAG, "Error in fallback result setting", e2)
+            }
         }
-
-        activity?.setResult(Activity.RESULT_OK, resultIntent)
-        activity?.finish()
-
     }
 
     private fun saveImageToUri(uri: Uri, imageBytes: ByteArray) {
@@ -460,22 +611,29 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
             dirPath.mkdirs()
         }
 
-        val imageFileName = "face_liveness_$transactionId.png"
+        // Save as JPG instead of PNG to avoid conversion issues
+        val imageFileName = "face_liveness_$transactionId.jpg"
         val imageFile = File(dirPath, imageFileName)
         if (imageFile.exists()) {
             imageFile.delete()
         }
+        
         val imageByteArray = overlayView.faceImageBytesWithMaxScore
-        imageByteArray?.let {
+        return imageByteArray?.let {
             try {
                 val fileOutputStream = FileOutputStream(imageFile)
                 fileOutputStream.write(imageByteArray)
                 fileOutputStream.close()
+                Log.d(TAG, "Successfully saved detected image: ${imageFile.path}")
+                imageFile.path
             } catch (e: Exception) {
                 Log.e(TAG, "Error saving image file: $e")
+                null
             }
+        } ?: run {
+            Log.w(TAG, "No face image bytes available to save")
+            null
         }
-        return imageFile.path
     }
 
     private fun saveToTable(context: Context, allResults: List<FaceLivenessResult>, transactionId:String, imageFileName:String?) {
@@ -825,6 +983,41 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setHasOptionsMenu(true)
+
+        // Initialize location services
+        locationManager = requireActivity().getSystemService(Context.LOCATION_SERVICE) as LocationManager
+
+        // Get location if permission is granted
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+            == PackageManager.PERMISSION_GRANTED) {
+            getLastLocation()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun getLastLocation() {
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+            == PackageManager.PERMISSION_GRANTED) {
+
+            try {
+                // Try GPS provider first
+                val gpsLocation = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                if (gpsLocation != null) {
+                    currentLocation = gpsLocation
+                    Log.d("Location", "Got GPS location in fragment: lat=${gpsLocation.latitude}, lng=${gpsLocation.longitude}")
+                    return
+                }
+
+                // Fall back to network provider
+                val networkLocation = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                if (networkLocation != null) {
+                    currentLocation = networkLocation
+                    Log.d("Location", "Got network location in fragment: lat=${networkLocation.latitude}, lng=${networkLocation.longitude}")
+                }
+            } catch (e: Exception) {
+                Log.e("Location", "Error getting location in fragment", e)
+            }
+        }
     }
 
     override fun onPrepareOptionsMenu(menu: Menu) {
@@ -833,6 +1026,16 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
         exportMenuItem?.isVisible = false
         menu.findItem(R.id.action_toggle_camera).setVisible(false)
         val settingsItem = menu.findItem(R.id.action_settings)
-        settingsItem?.isVisible = false
+        settingsItem?.isVisible = true  // Enable settings access during camera phase
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.action_settings -> {
+                // Delegate settings action to parent activity (BioChqFaceLivenessMainActivity)
+                activity?.onOptionsItemSelected(item) ?: false
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
     }
 }

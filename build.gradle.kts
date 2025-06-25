@@ -1,25 +1,28 @@
-import java.util.Properties
-
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
-    id("com.android.application") version "8.7.3" apply false
-    id("com.android.library") version "8.7.3" apply false
-    id("org.jetbrains.kotlin.android") version "1.9.24" apply false
-    id("de.undercouch.download") version "4.1.2" apply false
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.android) apply false
 }
 
-val localPropertiesFile = rootProject.file("${projectDir}/local.properties")
-val localProperties = Properties()
-logger.info("localPropertiesFile: $localPropertiesFile")
+// Do not apply compose plugin at root level
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
 
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.inputStream().use { stream ->
-        localProperties.load(stream)
+val localProperties = java.util.Properties()
+file("local.properties").inputStream().use { stream ->
+    localProperties.load(stream)
+}
+
+allprojects {
+    ext {
+        set("artifactoryUsername", localProperties.getProperty("artifactoryUsername"))
+        set("artifactoryPassword", localProperties.getProperty("artifactoryPassword"))
+        set("artifactorySnapshotUrl", localProperties.getProperty("artifactorySnapshotUrl"))
+        set("artifactoryReleaseUrl", localProperties.getProperty("artifactoryReleaseUrl"))
     }
-    // Set properties as extra properties
-    localProperties.forEach { key, value ->
-        project.ext.set(key.toString(), value)
-    }
-} else {
-    logger.warn("Properties file does not exist: $localPropertiesFile")
 }

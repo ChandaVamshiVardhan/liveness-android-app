@@ -1,7 +1,7 @@
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
-    id ("de.undercouch.download")
+    id("de.undercouch.download") version "5.4.0"
     id("maven-publish")
 
 }
@@ -48,19 +48,24 @@ apply {
 
 dependencies {
 
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
-//    implementation("io.ooru.biometrics:faceliveness-sdk:${version}") {
-//        isChanging = true
-//    }
-    implementation(project(":FaceLivenessSDK"))
+    implementation("androidx.core:core-ktx:1.12.0") // Keep compatible version
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("com.google.android.material:material:1.11.0")
+    implementation(project(":FaceLivenessSDK")) // Stays as a project because it's in this repo
+
+    // --- CORRECTED AAR DEPENDENCIES ---
+    implementation("io.ooru.biometrics.sdk:facesdk:1.0.0-SNAPSHOT")
+    implementation("io.ooru.biometrics.sdk:commons:1.0.0-SNAPSHOT")
+    implementation("io.ooru.biometrics.sdk:users:1.0.0-SNAPSHOT")
+    // ---
+
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 
-    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
+    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
+
     // Navigation library
     val nav_version = "2.8.9"
     implementation("androidx.navigation:navigation-fragment-ktx:${nav_version}")
@@ -86,8 +91,26 @@ dependencies {
     // MediaPipe Library
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
 
-    // OkHttp for WebSocket
-    implementation("com.squareup.okhttp3:okhttp:4.11.0")
+    implementation("com.google.android.gms:play-services-location:21.2.0")
+
+    // OpenCV dependency - use the same one as FaceSDK
+    implementation("io.ooru.biometrics.sdk:opencv:4.10.0-SNAPSHOT") {
+        isChanging = true
+    }
+
+    // Networking dependencies for transaction upload
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    implementation("com.google.code.gson:gson:2.10.1")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
+    // Coroutines for async operations
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    // ViewModel and LiveData
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0")
+    implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.7.0")
 }
 
 // Access properties from project-level
