@@ -1,7 +1,7 @@
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
-    id("de.undercouch.download") version "5.4.0"
+    alias(libs.plugins.download)
     id("maven-publish")
 
 }

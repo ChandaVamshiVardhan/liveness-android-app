@@ -1,7 +1,7 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id ("de.undercouch.download")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.download)
 }
 version = "1.0.0-SNAPSHOT"
 
@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "io.ooru.face.liveness.app"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
