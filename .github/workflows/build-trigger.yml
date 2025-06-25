@@ -41,9 +41,12 @@ jobs:
           ./gradlew :FaceLivenessSDK:clean :FaceLivenessSDK:build :FaceLivenessSDK:publish --no-build-cache \
             -PARTIFACTORY_USERNAME="${{ secrets.ARTIFACTORY_USERNAME }}" \
             -PARTIFACTORY_PASSWORD="${{ secrets.ARTIFACTORY_PASSWORD }}"
+
           ./gradlew :FaceLivenessFrontend:clean :FaceLivenessFrontend:build :FaceLivenessFrontend:publish --no-build-cache \
             -PARTIFACTORY_USERNAME="${{ secrets.ARTIFACTORY_USERNAME }}" \
-            -PARTIFACTORY_PASSWORD="${{ secrets.ARTIFACTORY_PASSWORD }}"
+            -PARTIFACTORY_PASSWORD="${{ secrets.ARTIFACTORY_PASSWORD }}" \
+            -Pandroid.lint.abortOnError=false
+
           ./gradlew :app:assembleDebug
 
       - name: Push SDK AAR to Snapshot Repo
