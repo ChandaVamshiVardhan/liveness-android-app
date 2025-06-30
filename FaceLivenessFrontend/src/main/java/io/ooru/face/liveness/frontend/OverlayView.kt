@@ -24,6 +24,7 @@ import io.ooru.face.liveness.sdk.pipeline.constants.ErrorCodes
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.*
 
 class OverlayView(context: Context?, attrs: AttributeSet?) :
     View(context, attrs) {
@@ -31,6 +32,9 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     var faceLandmarkerHelper: FaceLandmarkerHelper? = null
     var faceDetectorHelper: FaceDetectorHelper? = null
     var faceLivenessPipeline: FaceLivenessPipeline? = null
+    var onErrorCallback: ((Int, String) -> Unit)? = null
+    var faceNotDetectedCallback: (() -> Unit)? = null
+    var multipleFaceDetectedCallback: (() -> Unit)? = null
 
     private var showDebuggingAnnotations: Boolean = false
     private var results: List<TaskResult>? = null
@@ -40,15 +44,14 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
     private var textPaint = Paint()
 
     private var scaleFactor: Float = 1f
-    private var imageWidth: Int = 1
     private var imageHeight: Int = 1
-    private var inputBitmap:Bitmap? = null
-
-    var faceNotDetectedCallback: (() -> Unit)? = null
-    var multipleFaceDetectedCallback: (() -> Unit)? = null
-    var onErrorCallback: ((Int, String) -> Unit)? = null
+    private var imageWidth: Int = 1
+    private var inputBitmap: Bitmap? = null
     var maxScore: Double = 0.0
     var faceImageBytesWithMaxScore:ByteArray? = null
+
+    // Create a coroutine scope for background operations
+    private val backgroundScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     init {
         initPaints()
@@ -102,15 +105,16 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         }
 
         // Clear previous drawings if results exist but have no face landmarks
-        if (results?.isEmpty() == true
-            || (results?.get(0) is FaceLandmarkerResult && (results?.get(0) as FaceLandmarkerResult).faceLandmarks().isNullOrEmpty())
+        if ((results?.get(0) is FaceLandmarkerResult && (results?.get(0) as FaceLandmarkerResult).faceLandmarks().isNullOrEmpty())
             || (results?.get(0) is FaceDetectorResult && (results?.get(0) as FaceDetectorResult).detections().isNullOrEmpty())) {
             clear()
             faceNotDetectedCallback?.invoke()
             return
         }
-        if(results?.get(0) is FaceDetectorResult) {
-            val result = results?.get(0) as FaceDetectorResult
+
+        // Check if there are multiple faces detected
+        val result = results?.get(0)
+        if (result is FaceDetectorResult) {
             if(result.detections().size > 1) {
                 canvas.drawText("More than one face detected", width / 2f, height / 2f, textPaint)
                 multipleFaceDetectedCallback?.invoke()
@@ -174,30 +178,39 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
         var imageBytes: ByteArray? = null
 
         if (faceLivenessPipeline?.requiresDetectedImage() == true || faceHasMaxScore) {
-            inputBitmap?.let {
-                imageBytes =
-                    if (faceLivenessPipeline?.requiresDetectedImage() == true) {
-                        // val croppedBitmap = cropImageToBoundingBox(it)
-                        // Further processing with croppedBitmap if needed
-//                        it.let {
-//                            Dialog(context).apply {
-//                                setContentView(R.layout.image_dialog)
-//                                if (it != null) {
-//                                    findViewById<ImageView>(R.id.imageView).setImageBitmap(it)
-//                                }
-//                                show()
-//                            }
-//                        }
-                        convertBitmapToBytes(it)
-                    } else {
-                        null
+            inputBitmap?.let { bitmap ->
+                if (faceLivenessPipeline?.requiresDetectedImage() == true) {
+                    // Convert bitmap to bytes on a background thread
+                    backgroundScope.launch {
+                        val bytes = convertBitmapToBytes(bitmap)
+                        withContext(Dispatchers.Main) {
+                            // Handle the result on the main thread if needed
+                            handleImageBytes(result, bytes, canvas)
+                        }
                     }
+                    return // Exit early since we're handling this asynchronously
+                }
                 if (faceImageBytesWithMaxScore == null || faceHasMaxScore) {
                     faceImageBytesWithMaxScore = imageBytes
                 }
             }
         }
 
+        // Continue with synchronous processing
+        processFaceDetectionResult(result, null, canvas)
+    }
+
+    private fun handleImageBytes(result: TaskResult, imageBytes: ByteArray, canvas: Canvas) {
+        // Update the stored image bytes if this has max score
+        if (faceImageBytesWithMaxScore == null) {
+            faceImageBytesWithMaxScore = imageBytes
+        }
+        
+        // Continue with face detection processing
+        processFaceDetectionResult(result, imageBytes, canvas)
+    }
+
+    private fun processFaceDetectionResult(result: TaskResult, imageBytes: ByteArray?, canvas: Canvas) {
         if (result is FaceLandmarkerResult) {
             faceLivenessPipeline?.onFaceDetectedInBounds(
                 result as FaceLandmarkerResult,
@@ -217,7 +230,6 @@ class OverlayView(context: Context?, attrs: AttributeSet?) :
                 showDebuggingAnnotations
             )
         }
-
     }
 
     fun handleFacePosition(canvas: Canvas):Boolean {
