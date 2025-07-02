@@ -54,7 +54,9 @@ class CombinedSpoofDetectorApiCall(
             if (skipsCompleted) {
                 imageBytes?.let {
                     val baseUrl = context?.getString(R.string.base_url)
-                    val latch = spoofDetectionHelper.detectSpoof(baseUrl, it, algorithms, color, getDebugImages) { apiResults ->
+                    // Filter out algorithms with weightage == 0.0
+                    val filteredAlgorithms = algorithms.filter { it.weightage > 0.0 }
+                    val latch = spoofDetectionHelper.detectSpoof(baseUrl, it, filteredAlgorithms, color, getDebugImages) { apiResults ->
                         val results = apiResults.map {
                             FaceLivenessAlgorithm.getAlgorithm(it.name)?.let { algorithm ->
                                 val result = FaceLivenessResult("${algorithm.name}${colorSuffix}", algorithm.weightage)

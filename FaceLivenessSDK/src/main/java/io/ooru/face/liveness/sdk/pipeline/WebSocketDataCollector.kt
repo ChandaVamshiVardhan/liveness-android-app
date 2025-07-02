@@ -14,9 +14,11 @@ import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
+import android.os.Environment
 
 class WebSocketDataCollector(
-    private val context: Context
+    private val context: Context,
+    private val exportImages: Boolean = false
 ) {
     private val baseUrl = "http://biosdk.credissuer.com:8001"
     private val wsBaseUrl = "ws://biosdk.credissuer.com:8001"
@@ -25,17 +27,17 @@ class WebSocketDataCollector(
         .connectTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
-    
+
     private var webSocket: WebSocket? = null
     private var sessionId: String? = null
     private var sessionEndTime: Long = 0
     private val sessionDurationMs: Long = 15000 // 15 seconds
     var isSessionActive = false
-    
+
     private val emptyBody = "".toRequestBody("application/json".toMediaTypeOrNull())
     private val backgroundExecutor = Executors.newSingleThreadExecutor()
     private val sessionCompletionLatch = CountDownLatch(1)
-    
+
     // Add timeout and cleanup controls
     private val webSocketTimeoutMs = 45000L // 45 seconds max timeout
     private var sessionStartTime = 0L
@@ -53,7 +55,7 @@ class WebSocketDataCollector(
 
         Log.d("WebSocketDataCollector", "Starting data collection...")
         sessionStartTime = System.currentTimeMillis()
-        
+
         backgroundExecutor.execute outerExecute@{
             try {
                 // Start Session - Step 1
@@ -67,12 +69,12 @@ class WebSocketDataCollector(
                 sessionEndTime = System.currentTimeMillis() + sessionDurationMs
                 isSessionActive = true
                 Log.d("WebSocketDataCollector", "Session started, will end at: ${java.util.Date(sessionEndTime)}")
-                
+
                 // Add a single safety timeout without Thread.sleep to avoid InterruptedException
                 backgroundExecutor.execute timeoutExecute@{
                     val timeoutCheckInterval = 1000L // Check every second
                     var elapsedTime = 0L
-                    
+
                     while (isSessionActive && !isCleanedUp.get() && elapsedTime < webSocketTimeoutMs) {
                         try {
                             Thread.sleep(timeoutCheckInterval)
@@ -83,13 +85,13 @@ class WebSocketDataCollector(
                             return@timeoutExecute
                         }
                     }
-                    
+
                     if (isSessionActive && !isCleanedUp.get()) {
                         Log.w("WebSocketDataCollector", "⚠️ WEBSOCKET TIMEOUT - Force completing session after ${elapsedTime}ms")
                         forceCompleteSession()
                     }
                 }
-                
+
             } catch (e: Exception) {
                 Log.e("WebSocketDataCollector", "Error in startDataCollection", e)
                 forceCompleteSession()
@@ -137,7 +139,7 @@ class WebSocketDataCollector(
                 response.body?.string()?.let { responseBody ->
                     sessionId = JSONObject(responseBody).getString("session_id")
                     Log.d("WebSocketDataCollector", "[SESSION] Started with ID: $sessionId")
-                    
+
                     // Initialize WebSocket - Step 2
                     initializeWebSocket(sessionId!!)
                     return true
@@ -156,7 +158,7 @@ class WebSocketDataCollector(
         try {
             Log.d("WebSocketDataCollector", "[STEP 2] Connecting to WebSocket...")
             val wsEndpoint = "$wsBaseUrl/ws/process/$sessionId"
-            
+
             val request = Request.Builder()
                 .url(wsEndpoint)
                 .build()
@@ -201,7 +203,7 @@ class WebSocketDataCollector(
             val dirPath = File(context.getExternalFilesDir(null), "face_liveness/data")
             Log.d("WebSocketDataCollector", "Checking directory: ${dirPath.absolutePath}")
             Log.d("WebSocketDataCollector", "Directory exists: ${dirPath.exists()}")
-            
+
             if (dirPath.exists()) {
                 val files = dirPath.listFiles()
                 Log.d("WebSocketDataCollector", "Number of files in directory: ${files?.size ?: 0}")
@@ -218,43 +220,36 @@ class WebSocketDataCollector(
         if (!isSessionActive || isCleanedUp.get()) {
             return
         }
-        
+
         isSessionActive = false
         try {
             Log.d("WebSocketDataCollector", "Ending session after 15 seconds")
             // Step 4: Stop WebSocket
             webSocket?.close(1000, "Session complete")
             webSocket = null
-        
-            // Step 5: Get Excel Results and Frames with reduced timeout for faster completion
+
+            // Step 5: Get Results and Files
             backgroundExecutor.execute {
+                var scoresFetched = false
                 try {
-                    // Reduced timeout for faster completion after liveness detection
-                    val dataCollectionStartTime = System.currentTimeMillis()
-                    val maxDataCollectionTime = 10000L // Reduced from 30s to 10s for faster completion
-                    
-                    Log.d("WebSocketDataCollector", "⏱️ Starting data collection with ${maxDataCollectionTime}ms timeout")
-                    
-                    // First get Excel results with reduced retries and faster timeout
-                    fetchAndSaveExcel(maxRetries = 3, maxWaitTime = 5000L) // Much faster: 3 retries, 5s max
-                    
-                    // Skip frames download for faster completion (optional data)
-                    val elapsedTime = System.currentTimeMillis() - dataCollectionStartTime
-                    if (elapsedTime < 3000L) { // Only if very fast (less than 3 seconds)
-                        Log.d("WebSocketDataCollector", "⚡ Fast completion - attempting frames download")
-                        downloadFramesZip(timeout = 2000L) // 2-second timeout for frames
-                    } else {
-                        Log.d("WebSocketDataCollector", "⏩ Skipping frames download for faster completion (elapsed: ${elapsedTime}ms)")
-                    }
-                    
-                    // Finally stop the session (reduced timeout)
-                    stopSession(timeout = 1000L) // 1-second timeout for session stop
-                    
-                    val totalTime = System.currentTimeMillis() - dataCollectionStartTime
-                    Log.d("WebSocketDataCollector", "✅ Data collection completed in ${totalTime}ms")
-                    
+                    // Always fetch scores first
+                    fetchAndSaveExcel(maxRetries = 3, maxWaitTime = 5000L)
+                    scoresFetched = true
                 } catch (e: Exception) {
-                    Log.e("WebSocketDataCollector", "Error in data collection", e)
+                    Log.e("WebSocketDataCollector", "Error fetching scores", e)
+                }
+                if (exportImages) {
+                    try {
+                        downloadFramesZip(timeout = 2000L)
+                    } catch (e: Exception) {
+                        Log.e("WebSocketDataCollector", "Error downloading frames zip", e)
+                    }
+                }
+                // Always stop the session, even if file downloads fail
+                try {
+                    stopSession(timeout = 1000L)
+                } catch (e: Exception) {
+                    Log.e("WebSocketDataCollector", "Error stopping session", e)
                 } finally {
                     // Always signal session completion
                     forceCompleteSession()
@@ -262,7 +257,8 @@ class WebSocketDataCollector(
             }
         } catch (e: Exception) {
             Log.e("WebSocketDataCollector", "Error in handleSessionEnd", e)
-            // Force complete session even on error
+            // Always try to stop session if possible
+            try { stopSession(timeout = 1000L) } catch (_: Exception) {}
             forceCompleteSession()
         }
     }
@@ -270,33 +266,61 @@ class WebSocketDataCollector(
     private fun fetchAndSaveExcel(maxRetries: Int = 3, maxWaitTime: Long = 5000L) {
         var retryCount = 0
         val startTime = System.currentTimeMillis()
-        
+
         while (retryCount < maxRetries && !isCleanedUp.get()) {
             // Check total time spent
             val elapsedTime = System.currentTimeMillis() - startTime
             if (elapsedTime >= maxWaitTime) {
-                Log.w("WebSocketDataCollector", "⏰ Excel fetch timeout after ${elapsedTime}ms - giving up for faster completion")
+                Log.w("WebSocketDataCollector", "⏰ Excel fetch timeout after "+elapsedTime+"ms - giving up for faster completion")
                 return
             }
-            
+
             try {
-                Log.d("WebSocketDataCollector", "[STEP 5] Fast polling for results... Attempt ${retryCount + 1}/$maxRetries")
+                Log.d("WebSocketDataCollector", "[STEP 5] Fast polling for results... Attempt "+(retryCount + 1)+"/"+maxRetries)
                 val request = Request.Builder()
                     .url("$baseUrl/session/$sessionId/results")
                     .build()
-                
+
                 client.newCall(request).execute().use { response ->
                     if (response.isSuccessful) {
-                        // Save Excel file (optional - for debugging only)
-                        val dirPath = File(context.getExternalFilesDir(null), "face_liveness/data")
-                        dirPath.mkdirs()
-                        
-                        val file = File(dirPath, "results_${System.currentTimeMillis()}.xlsx")
-                        
-                        response.body?.bytes()?.let { bytes ->
-                            FileOutputStream(file).use { fos ->
-                                fos.write(bytes)
-                                Log.d("WebSocketDataCollector", "✅ Excel file saved: ${bytes.size} bytes")
+                        val responseBody = response.body?.string()
+                        if (responseBody != null) {
+                            val json = JSONObject(responseBody)
+                            val glintMovement = json.optJSONObject("Glint Movement")
+                            val glintsCount = json.optJSONObject("Glints Count")
+                            if (glintMovement != null) {
+                                val movementScore = glintMovement.optDouble("movement_score", 0.0)
+                                val movementThreshold = glintMovement.optDouble("Threshold", 0.0)
+                                val result = FaceLivenessResult(
+                                    io.ooru.face.liveness.sdk.pipeline.alg.FaceLivenessAlgorithm.GlintMovement.name,
+                                    io.ooru.face.liveness.sdk.pipeline.alg.FaceLivenessAlgorithm.GlintMovement.weightage
+                                )
+                                result.score = movementScore
+                                result.threshold = movementThreshold
+                                Log.d("WebSocketDataCollector", "Glint Movement: score=$movementScore, threshold=$movementThreshold")
+                            }
+                            if (glintsCount != null) {
+                                val otusScore = glintsCount.optDouble("otus_mean_glints_score", 0.0)
+                                val otusThreshold = glintsCount.optDouble("Threshold", 0.0)
+                                val result = FaceLivenessResult(
+                                    io.ooru.face.liveness.sdk.pipeline.alg.FaceLivenessAlgorithm.GlintsCount.name,
+                                    io.ooru.face.liveness.sdk.pipeline.alg.FaceLivenessAlgorithm.GlintsCount.weightage
+                                )
+                                result.score = otusScore
+                                result.threshold = otusThreshold
+                                Log.d("WebSocketDataCollector", "Glints Count: score=$otusScore, threshold=$otusThreshold")
+                            }
+                        }
+                        if (exportImages) {
+                            // Save Excel file (optional - for debugging only)
+                            val dirPath = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "face_liveness")
+                            dirPath.mkdirs()
+                            val file = File(dirPath, "results_${System.currentTimeMillis()}.xlsx")
+                            response.body?.bytes()?.let { bytes ->
+                                FileOutputStream(file).use { fos ->
+                                    fos.write(bytes)
+                                    Log.d("WebSocketDataCollector", "✅ Excel file saved: ${bytes.size} bytes")
+                                }
                             }
                         }
                         return
@@ -307,38 +331,38 @@ class WebSocketDataCollector(
             } catch (e: Exception) {
                 Log.d("WebSocketDataCollector", "Excel fetch attempt failed: ${e.message}")
             }
-            
+
             retryCount++
             if (retryCount < maxRetries && !isCleanedUp.get()) {
                 Thread.sleep(500) // Much faster: 500ms instead of 1000ms
             }
         }
-        
+
         Log.d("WebSocketDataCollector", "⏩ Excel fetch completed (${retryCount} attempts)")
     }
 
     private fun downloadFramesZip(timeout: Long = 2000L) {
+        if (!exportImages) return
         try {
             Log.d("WebSocketDataCollector", "[STEP 5.1] Fast frames download (${timeout}ms timeout)...")
-            
+
             // Use a faster client for frames download
             val fastClient = OkHttpClient.Builder()
                 .readTimeout(timeout, TimeUnit.MILLISECONDS)
                 .connectTimeout(1000, TimeUnit.MILLISECONDS)
                 .writeTimeout(1000, TimeUnit.MILLISECONDS)
                 .build()
-            
+
             val request = Request.Builder()
                 .url("$baseUrl/session/$sessionId/frames")
                 .build()
-            
+
             fastClient.newCall(request).execute().use { response ->
                 if (response.isSuccessful) {
-                    val dirPath = File(context.getExternalFilesDir(null), "face_liveness/data")
+                    val dirPath = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "face_liveness")
                     dirPath.mkdirs()
-                    
                     val file = File(dirPath, "frames_${System.currentTimeMillis()}.zip")
-                    
+
                     response.body?.bytes()?.let { bytes ->
                         FileOutputStream(file).use { fos ->
                             fos.write(bytes)
@@ -357,14 +381,14 @@ class WebSocketDataCollector(
     private fun stopSession(timeout: Long = 1000L) {
         try {
             Log.d("WebSocketDataCollector", "[STEP 6] Fast session stop (${timeout}ms timeout)...")
-            
+
             // Use a faster client for session stop
             val fastClient = OkHttpClient.Builder()
                 .readTimeout(timeout, TimeUnit.MILLISECONDS)
                 .connectTimeout(timeout, TimeUnit.MILLISECONDS)
                 .writeTimeout(timeout, TimeUnit.MILLISECONDS)
                 .build()
-            
+
             val request = Request.Builder()
                 .url("$baseUrl/stop-session/$sessionId")
                 .post(emptyBody)
@@ -391,7 +415,7 @@ class WebSocketDataCollector(
             try {
                 Log.d("WebSocketDataCollector", "🔄 Force completing session...")
                 isSessionActive = false
-                
+
                 // Close WebSocket if still open
                 webSocket?.let { ws ->
                     try {
@@ -401,7 +425,7 @@ class WebSocketDataCollector(
                     }
                 }
                 webSocket = null
-                
+
                 // Signal completion
                 if (sessionCompletionLatch.count > 0) {
                     sessionCompletionLatch.countDown()
@@ -415,10 +439,10 @@ class WebSocketDataCollector(
 
     fun cleanup() {
         Log.d("WebSocketDataCollector", "🧹 Cleaning up WebSocketDataCollector...")
-        
+
         // Force complete session if still active
         forceCompleteSession()
-        
+
         // Shutdown executor
         try {
             backgroundExecutor.shutdown()

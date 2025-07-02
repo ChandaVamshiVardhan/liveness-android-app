@@ -196,7 +196,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
         overlayView = fragmentCameraBinding.overlay
 
         // Initialize WebSocket collector
-        webSocketCollector = WebSocketDataCollector(requireContext())
+        webSocketCollector = WebSocketDataCollector(requireContext(), viewModel.exportImages)
         webSocketCollector.startDataCollection {
             Log.d(TAG, "WebSocket session completed")
         }
@@ -305,20 +305,20 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
             ) as List<PipelineStage<in TaskResult>>
 
             val middleStages2 = Color.values().map { color ->
-                    CombinedSpoofDetectionAnalyzer(
-                        faceLandmarkerHelper,
-                        faceDetectorHelper,
-                        ::handleFaceNotDetected,
-                        ::handleMultipleFacesDetected,
-                        ::handleErrorOccurred,
-                        color = color,
-                        showColorInsideOval = viewModel.showColorInsideOval,
-                        getDebugImages = viewModel.needsDebugImages,
-                        apiCallsRetryCount = viewModel.apiCallsRetryCount,
-                        concurrentAPICalls = viewModel.concurrentAPICalls,
-                        skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
-                    )
-                } as List<PipelineStage<in TaskResult>>
+                CombinedSpoofDetectionAnalyzer(
+                    faceLandmarkerHelper,
+                    faceDetectorHelper,
+                    ::handleFaceNotDetected,
+                    ::handleMultipleFacesDetected,
+                    ::handleErrorOccurred,
+                    color = color,
+                    showColorInsideOval = viewModel.showColorInsideOval,
+                    getDebugImages = viewModel.needsDebugImages,
+                    apiCallsRetryCount = viewModel.apiCallsRetryCount,
+                    concurrentAPICalls = viewModel.concurrentAPICalls,
+                    skipFramesDurationBeforeProcessingMilliSeconds = viewModel.initalWaitMilliSecondsInStage
+                )
+            } as List<PipelineStage<in TaskResult>>
 
             middleStages1 + middleStages2
         }
@@ -364,7 +364,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
         // Get offline mode status
         val isOfflineMode = activity?.intent?.getBooleanExtra("offline_mode", false) ?: false
         Log.d(TAG, "Handling face liveness result in ${if (isOfflineMode) "offline" else "online"} mode: ${result.faceResult}")
-        
+
         // Show a toast for the face liveness result in testing mode
         if(viewModel.testingMode) {
             activity?.runOnUiThread {
@@ -375,13 +375,13 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                 ).show()
             }
         }
-        
+
         val transactionId = UUID.randomUUID().toString()
         var imageFilePath: String? = null
         context?.let {
             imageFilePath = saveDetectedImage(it, transactionId)
         }
-        
+
         Thread {
             var latch: CountDownLatch? = null
             val allResults = mutableListOf<FaceLivenessResult>()
@@ -465,14 +465,14 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
         // Get offline mode status
         val isOfflineMode = activity?.intent?.getBooleanExtra("offline_mode", false) ?: false
         Log.d(TAG, "Finishing activity with result: $result, offline mode: $isOfflineMode")
-        
+
         try {
             // Finish the activity with the result
             val resultIntent = Intent()
 
             if(result == FaceResult.GENUINE) {
                 resultIntent.putExtra("face_liveness_result", "Genuine")
-                
+
                 // Handle probe image creation for offline mode
                 if (isOfflineMode && imageFilePath != null) {
                     val imageFile = File(imageFilePath)
@@ -484,11 +484,11 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                             if (probeFile.exists()) {
                                 probeFile.delete()
                             }
-                            
+
                             // Copy the captured image to probe.jpg
                             imageFile.copyTo(probeFile)
                             Log.d(TAG, "Probe image saved for offline mode: ${probeFile.path}")
-                            
+
                             // Also create a URI for external access if needed
                             val externalProbeFile = File(
                                 requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES),
@@ -498,16 +498,16 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                                 externalProbeFile.delete()
                             }
                             imageFile.copyTo(externalProbeFile)
-                            
+
                             val probeUri = FileProvider.getUriForFile(
                                 requireContext(),
                                 "${requireContext().packageName}.provider",
                                 externalProbeFile
                             )
-                            
+
                             resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, probeUri)
                             resultIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                            
+
                         } catch (e: Exception) {
                             Log.e(TAG, "Error saving probe image for offline mode", e)
                             // Continue without setting the URI if there's an error
@@ -528,15 +528,15 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                                 if (photoFile.exists()) {
                                     photoFile.delete()
                                 }
-                                
+
                                 imageFile.copyTo(photoFile)
-                                
+
                                 val photoUri = FileProvider.getUriForFile(
                                     requireContext(),
                                     "${requireContext().packageName}.provider",
                                     photoFile
                                 )
-                                
+
                                 resultIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
                                 resultIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                             } catch (e: Exception) {
@@ -545,7 +545,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
                         }
                     }
                 }
-                
+
                 resultIntent.putExtra("offline_mode", isOfflineMode)
                 try {
                     getContext()?.grantUriPermission(
@@ -575,7 +575,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
             } ?: run {
                 Log.e(TAG, "Activity is null, cannot set result")
             }
-            
+
         } catch (e: Exception) {
             Log.e(TAG, "Error in finishActivityWithResult", e)
             // Try to finish with a basic result in case of error
@@ -617,7 +617,7 @@ class CameraFragment : Fragment(), FaceLandmarkerHelper.LandmarkerListener,
         if (imageFile.exists()) {
             imageFile.delete()
         }
-        
+
         val imageByteArray = overlayView.faceImageBytesWithMaxScore
         return imageByteArray?.let {
             try {
